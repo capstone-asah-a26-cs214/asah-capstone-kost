@@ -1,0 +1,71 @@
+{
+  "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+  "is_simulated": true,
+  "seed": 42,
+  "design": {
+    "p_a": 0.1,
+    "p_b": 0.15,
+    "alpha": 0.05,
+    "power": 0.8,
+    "minimum_per_arm": 686,
+    "minimum_total": 1372,
+    "planned_per_arm": 800,
+    "planned_power": 0.8569701539536303
+  },
+  "scenarios": [
+    {
+      "scenario": "effect",
+      "is_simulated": true,
+      "arms": {
+        "A": {
+          "n": 800,
+          "clicks": 81,
+          "proportion": 0.10125
+        },
+        "B": {
+          "n": 800,
+          "clicks": 118,
+          "proportion": 0.1475
+        }
+      },
+      "difference": 0.046249999999999986,
+      "relative": 0.45679012345678993,
+      "interval": [
+        0.013989222963705306,
+        0.07851077703629467
+      ],
+      "z": 2.8029548974153333,
+      "p_value": 0.0050636750178050804,
+      "reject": true,
+      "reason": null,
+      "relative_note": null
+    },
+    {
+      "scenario": "null",
+      "is_simulated": true,
+      "arms": {
+        "A": {
+          "n": 800,
+          "clicks": 79,
+          "proportion": 0.09875
+        },
+        "B": {
+          "n": 800,
+          "clicks": 82,
+          "proportion": 0.1025
+        }
+      },
+      "difference": 0.0037499999999999895,
+      "relative": 0.03797468354430369,
+      "interval": [
+        -0.025730375573180038,
+        0.03323037557318002
+      ],
+      "z": 0.24930897378948516,
+      "p_value": 0.8031217903614085,
+      "reject": false,
+      "reason": null,
+      "relative_note": null
+    }
+  ]
+}

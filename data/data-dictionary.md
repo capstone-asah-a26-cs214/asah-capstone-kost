@@ -27,6 +27,25 @@ Kunjungan harian diacak antara 0 dan 5 sesuai sumber. Peluang klik contoh
 20% per kunjungan. Pada 28 hari kedua poster tidak menerima kunjungan dan
 teks bagikan tidak menerima klik. Skenario ini hanya untuk demo Indikator.
 
+## `data/simulated/promotion-experiment-lab/`
+
+**Data simulasi.** Dibuat lokal 14 Desember 2026 dari `ml/` dengan
+`python -m pipelines.promotion_experiment`. Tanpa unduhan atau lisensi pihak
+ketiga. Seed 42 menghasilkan dua alokasi acak terpisah. **[asumsi]** 800
+paparan independen per varian dalam tiap skenario.
+
+| Berkas atau kolom | Arti |
+| --- | --- |
+| `effect.csv`, `null.csv` | Masing-masing 1600 paparan untuk skenario dengan perbedaan dan tanpa perbedaan peluang. |
+| `exposure_id` | Kode unik paparan buatan dalam skenario, tanpa pengenal orang. |
+| `variant` | A untuk harga dan ketersediaan, B untuk fasilitas dan keterangan biaya. |
+| `channel`, `day` | Kanal contoh (grup, poster, tautan) dan tanggal acak 1–28 November 2026. |
+| `clicked` | 1 jika diklik, 0 jika tidak. Peluang 10% kecuali B pada skenario efek (15%). |
+| `scenario`, `is_simulated`, `label` | `effect` atau `null`, penanda benar dan keterangan simulasi. |
+| `results.json` | `design` memuat peluang, taraf, daya, kebutuhan serta rencana sampel. `scenarios` menyimpan jumlah, proporsi, B − A, perubahan relatif, interval 95%, z, nilai p, keputusan dan alasan jika metrik tidak dapat dihitung. |
+
+Hanya untuk demonstrasi metode. Tidak dipakai sebagai data kunjungan atau klik usaha.
+
 ## `data/simulated/sample-room.json`
 
 | Hal | Isi |
