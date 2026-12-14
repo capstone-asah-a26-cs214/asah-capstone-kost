@@ -310,6 +310,8 @@ test.describe("/pengelola/ringkasan (R1, R2.4, R2.5)", () => {
     await page.goto("/pengelola/ringkasan?bulan=2026-11");
     const brief = page.getByTestId("owner-action-brief");
     await expect(brief).toContainText("Bahan pertimbangan pemilik");
+    await expect(brief.getByText("Untuk rencana bulan depan")).toBeVisible();
+    await expect(brief.locator('li > span[aria-hidden="true"]')).toHaveText(["1", "2", "3"]);
     await expect(brief).toContainText("15 November 2026 sampai 30 November 2026 (WIB)");
     await expect(brief).toContainText("rekap bulanan juga memuat masa uji coba");
     await expect(brief.getByRole("listitem")).toHaveText([
@@ -335,9 +337,10 @@ test.describe("/pengelola/ringkasan (R1, R2.4, R2.5)", () => {
     await page.goto("/pengelola/ringkasan?bulan=2026-11");
     const brief = page.getByTestId("owner-action-brief");
     await expect(brief).toContainText("Belum ada tindakan yang dapat disarankan");
+    await expect(brief.getByText("Untuk rencana bulan depan")).toHaveCount(0);
     await expect(brief.getByRole("listitem")).toHaveCount(0);
     await expectOwnerSheet(page, "empty");
-    await page.getByRole("link", { name: "← Bulan sebelumnya" }).click();
+    await page.getByRole("link", { name: "Bulan sebelumnya" }).click();
     await expect(brief).toContainText("Saran menunggu data resmi");
     await expect(brief.getByRole("listitem")).toHaveCount(0);
     await expectOwnerSheet(page, "trial");
@@ -384,7 +387,7 @@ test.describe("/pengelola/ringkasan (R1, R2.4, R2.5)", () => {
     await expect(page.getByTestId("owner-action-brief")).toContainText("Saran menunggu tanggal mulai data resmi");
     await expect(page.getByTestId("owner-action-brief").getByRole("listitem")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Buka profil kost" })).toHaveAttribute("href", "/pengelola/profil-kost");
-    await expect(page.getByRole("link", { name: "Bulan berikutnya →" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Bulan berikutnya" })).toHaveCount(0);
 
     await expectFitsPhoneWidth(page);
     await expectTouchTargets(page);
@@ -433,11 +436,11 @@ test.describe("/pengelola/ringkasan (R1, R2.4, R2.5)", () => {
     await expect(page.getByTestId("owner-summary-traffic-empty")).toBeVisible();
     await expect(page.getByTestId("owner-summary-chat-empty")).toBeVisible();
 
-    await page.getByRole("link", { name: "← Bulan sebelumnya" }).click();
+    await page.getByRole("link", { name: "Bulan sebelumnya" }).click();
     await expect(page).toHaveURL(new RegExp(`bulan=${previous}$`));
     await expect(page.getByTestId("owner-summary-invalid-month")).toHaveCount(0);
     await expect(page.getByTestId("owner-summary-trial")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Bulan berikutnya →" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Bulan berikutnya" })).toHaveAttribute(
       "href",
       `/pengelola/ringkasan?bulan=${month}`,
     );

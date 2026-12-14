@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PrintButton } from "@/components/promotion/print-button";
 import { buttonClass } from "@/components/ui/button-class";
 import { pageTitleClass, sectionTitleClass } from "@/components/ui/form-styles";
+import { ArrowLeftIcon, ArrowRightIcon, ChevronRightIcon, ClockIcon } from "@/components/ui/icons";
 import { RoomCode } from "@/components/ui/room-code";
 import { formatWibCalendarDate } from "@/lib/business-indicators";
 import { maintenanceCategoryRowText } from "@/lib/maintenance-summary";
@@ -57,9 +58,20 @@ function BigNumber({ value, label, testId, inlinePrint }: {
 
 export function ActionList({ actions, isCurrent }: { actions: OwnerAction[]; isCurrent: boolean }) {
   return (
-    <ol className="list-decimal space-y-2 pl-5 marker:font-semibold print:space-y-1">
-      {actions.map((action) => (
-        <li key={action.kind}>{ownerActionText(action, isCurrent)}</li>
+    <ol className="space-y-3 print:list-decimal print:space-y-1 print:pl-5 print:marker:font-semibold">
+      {actions.map((action, index) => (
+        <li
+          key={action.kind}
+          className="flex items-start gap-3 border-t border-card-line pt-3 print:list-item print:border-0 print:pt-0"
+        >
+          <span
+            aria-hidden="true"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft font-semibold text-primary-strong print:hidden"
+          >
+            {index + 1}
+          </span>
+          <span className="pt-1 print:pt-0">{ownerActionText(action, isCurrent)}</span>
+        </li>
       ))}
     </ol>
   );
@@ -70,15 +82,19 @@ function ActionBrief({ brief, isCurrent }: { brief: OwnerActionBrief; isCurrent:
     <section
       aria-labelledby="owner-actions-title"
       data-testid="owner-action-brief"
-      className={`${SECTION_CLASS} text-sm text-ink print:text-xs`}
+      className={`${SECTION_CLASS} text-sm text-ink shadow-card print:text-xs print:shadow-none`}
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+      <div className="flex flex-col-reverse items-start gap-1.5 print:flex-row print:items-baseline print:justify-between">
         <h2 id="owner-actions-title" className={HEADING_CLASS}>Bahan pertimbangan pemilik</h2>
-        {brief.actions.length > 0 && <p className="font-semibold">Untuk rencana bulan depan</p>}
+        {brief.actions.length > 0 && (
+          <p className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-medium text-primary-strong print:p-0 print:font-semibold">
+            Untuk rencana bulan depan
+          </p>
+        )}
       </div>
       {brief.state === "official" ? (
         <>
-          <p className="text-ink-2">
+          <p className="text-[13px] leading-5 text-ink-2 print:text-xs">
             Data resmi {formatWibCalendarDate(brief.start)} sampai {formatWibCalendarDate(brief.end)} (WIB).
             {brief.partial && " Angka di sini bisa lebih kecil karena rekap bulanan juga memuat masa uji coba."}
           </p>
@@ -106,11 +122,31 @@ export function OwnerSummaryView({ summary, hasDemo }: { summary: OwnerSummary; 
 
   return (
     <article data-testid="owner-summary" className="owner-summary space-y-4 print:space-y-2">
-      <header className="space-y-1">
-        <p className="text-sm font-semibold text-ink-3 print:text-xs">Kost Umik Susi · {OWNER_SUMMARY_TITLE}</p>
-        <h1 data-testid="owner-summary-month" className={`${pageTitleClass} print:text-xl print:leading-tight`}>
-          {month.label}
-        </h1>
+      <header className="flex flex-wrap items-center justify-between gap-3 print:block">
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-ink-3 print:text-xs">Kost Umik Susi · {OWNER_SUMMARY_TITLE}</p>
+          <h1 data-testid="owner-summary-month" className={`${pageTitleClass} print:text-xl print:leading-tight`}>
+            {month.label}
+          </h1>
+        </div>
+        <nav aria-label="Pilih bulan" data-testid="owner-summary-nav" className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:gap-3 print:hidden">
+          <Link href={summaryMonthHref(month.previous)} prefetch={false} className={NAV_LINK_CLASS}>
+            <ArrowLeftIcon />
+            Bulan sebelumnya
+          </Link>
+          {month.next && (
+            <Link href={summaryMonthHref(month.next)} prefetch={false} className={NAV_LINK_CLASS}>
+              Bulan berikutnya
+              <ArrowRightIcon />
+            </Link>
+          )}
+          {hasDemo && (
+            <Link href={summaryMonthHref(month.month) + "&demo=1"} prefetch={false} className={NAV_LINK_CLASS}>
+              Lihat demo tindakan
+            </Link>
+          )}
+          <PrintButton variant="outline" label={OWNER_SUMMARY_PRINT_LABEL} />
+        </nav>
       </header>
 
       {month.invalidRequested && (
@@ -120,44 +156,23 @@ export function OwnerSummaryView({ summary, hasDemo }: { summary: OwnerSummary; 
       )}
 
       {trial && (
-        <p
-          role="note"
-          data-testid="owner-summary-trial"
-          data-trial={summary.trial}
-          className="rounded-xl border border-control-line bg-page p-3 text-sm font-semibold text-ink print:border-0 print:p-0 print:text-xs"
-        >
-          {trial}
+        <div role="note" data-testid="owner-summary-trial" data-trial={summary.trial} className="space-y-2 print:space-y-0">
+          <p className="flex items-start gap-2.5 rounded-xl bg-unconfirmed-bg p-3 text-[13px] leading-5 text-unconfirmed-ink print:block print:p-0 print:text-xs">
+            <ClockIcon className="h-[18px] w-[18px] shrink-0 print:hidden" />
+            {trial}
+          </p>
           {summary.trial === "unset" && (
-            <>
-              {" "}
-              <Link
-                href={KOST_PROFILE_ROUTE}
-                prefetch={false}
-                className="inline-flex min-h-11 items-center underline underline-offset-4 print:hidden"
-              >
-                Buka profil kost
-              </Link>
-            </>
+            <Link
+              href={KOST_PROFILE_ROUTE}
+              prefetch={false}
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-strong hover:underline print:hidden"
+            >
+              Buka profil kost
+              <ChevronRightIcon />
+            </Link>
           )}
-        </p>
+        </div>
       )}
-
-      <nav aria-label="Pilih bulan" data-testid="owner-summary-nav" className="flex flex-wrap gap-3 print:hidden">
-        <Link href={summaryMonthHref(month.previous)} prefetch={false} className={NAV_LINK_CLASS}>
-          ← Bulan sebelumnya
-        </Link>
-        {month.next && (
-          <Link href={summaryMonthHref(month.next)} prefetch={false} className={NAV_LINK_CLASS}>
-            Bulan berikutnya →
-          </Link>
-        )}
-        {hasDemo && (
-          <Link href={summaryMonthHref(month.month) + "&demo=1"} prefetch={false} className={NAV_LINK_CLASS}>
-            Lihat demo tindakan
-          </Link>
-        )}
-        <PrintButton label={OWNER_SUMMARY_PRINT_LABEL} />
-      </nav>
 
       <ActionBrief brief={summary.actionBrief} isCurrent={month.isCurrent} />
 
