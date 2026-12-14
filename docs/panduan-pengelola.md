@@ -186,6 +186,8 @@ Bagian ini hanya tampil di panel pengelola dan tidak pernah ditampilkan di katal
    - Jika data sudah lengkap, layar menampilkan kisaran harga pasar per bulan di samping harga resmi kamar dan posisinya (**Di bawah kisaran**, **Dalam kisaran**, **Di atas kisaran**, atau **Harga resmi belum diisi**), dengan keterangan tetap: `"Perkiraan dari iklan Mamikos Surabaya (Nov 2026). Bukan harga resmi. Fasilitas lain dianggap tidak ada."`
    - Di bawahnya ada bagian **Simulasi ubah fasilitas** untuk mencoba menambah atau mengurangi beberapa fasilitas sementara tanpa mengubah data kamar maupun profil kost. Ketuk **Kembalikan ke kondisi kamar** untuk kembali ke kondisi asli. Di bawah simulasi tercantum catatan: `"Bandingkan dengan biaya pemasangan dan listrik."`
    - Jika layanan perkiraan sedang tidak terjangkau, layar menampilkan `"Perkiraan harga pasar sedang tidak tersedia."`, sementara pengelolaan status, data kamar, dan foto tetap bisa dipakai seperti biasa.
+   - **Pembanding kamar tersimpan** memakai iklan Rungkut pada 12 November 2026 dengan kelompok AC dan kamar mandi yang sama. Bandingkan sewa bulanan, luas dan sewa per m². Jika selisih mengecil setelah dihitung per m², periksa ukuran sebelum mempertimbangkan perubahan harga. Pastikan pilihan fasilitas sesuai, terutama bila Anda menulisnya di kolom tambahan.
+   - Median menunjukkan nilai tengah. P25–P75 merangkum separuh tengah iklan, sedangkan kisaran model memakai galat validasi silang. Harga transaksi bisa berbeda. Pembanding mengikuti data tersimpan selama Anda mencoba simulasi. Pembanding memerlukan harga resmi, ukuran, wilayah yang cocok dan sedikitnya 10 iklan berukuran. Kamar simulasi tidak ikut dibandingkan.
 
 ---
 

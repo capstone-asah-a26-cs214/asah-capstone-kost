@@ -1,0 +1,90 @@
+{
+  "district": "Rungkut",
+  "marketDate": "2026-11-12",
+  "segments": [
+    {
+      "hasAc": false,
+      "privateBathroom": false,
+      "count": 252,
+      "sized": 252,
+      "monthly": {
+        "p25": 600000,
+        "median": 750000,
+        "p75": 850000
+      },
+      "area": {
+        "p25": 9.0,
+        "median": 9.0,
+        "p75": 12.0
+      },
+      "perM2": {
+        "p25": 58333,
+        "median": 75000,
+        "p75": 94444
+      }
+    },
+    {
+      "hasAc": false,
+      "privateBathroom": true,
+      "count": 143,
+      "sized": 143,
+      "monthly": {
+        "p25": 700000,
+        "median": 800000,
+        "p75": 1000000
+      },
+      "area": {
+        "p25": 9.0,
+        "median": 12.0,
+        "p75": 12.2
+      },
+      "perM2": {
+        "p25": 54067,
+        "median": 70833,
+        "p75": 83333
+      }
+    },
+    {
+      "hasAc": true,
+      "privateBathroom": false,
+      "count": 177,
+      "sized": 177,
+      "monthly": {
+        "p25": 1000000,
+        "median": 1200000,
+        "p75": 1395000
+      },
+      "area": {
+        "p25": 9.0,
+        "median": 9.0,
+        "p75": 12.0
+      },
+      "perM2": {
+        "p25": 100000,
+        "median": 122222,
+        "p75": 150000
+      }
+    },
+    {
+      "hasAc": true,
+      "privateBathroom": true,
+      "count": 315,
+      "sized": 315,
+      "monthly": {
+        "p25": 1250000,
+        "median": 1450000,
+        "p75": 1600000
+      },
+      "area": {
+        "p25": 9.0,
+        "median": 12.0,
+        "p75": 12.0
+      },
+      "perM2": {
+        "p25": 101562,
+        "median": 125000,
+        "p75": 151190
+      }
+    }
+  ]
+}

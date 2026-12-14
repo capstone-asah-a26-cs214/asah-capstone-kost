@@ -152,6 +152,8 @@ test("profil-kost redirects without session and full estimate + simulation flow 
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(`/pengelola/kamar/${REAL_CODE}`);
   await expect(page.getByTestId("price-estimate-incomplete")).toBeVisible();
+  await expect(page.getByTestId("price-context-note")).toContainText("Lengkapi panjang dan lebar");
+  await expect(page.getByTestId("price-context")).toHaveCount(0);
   await expect(page.getByText("Data kamar belum cukup untuk perkiraan")).toBeVisible();
   expect(seenPredicts).toHaveLength(0);
 
@@ -204,6 +206,15 @@ test("profil-kost redirects without session and full estimate + simulation flow 
     "Bandingkan dengan biaya pemasangan dan listrik.",
   );
   expect(seenPredicts.length).toBeGreaterThanOrEqual(1);
+  const comparison = page.getByTestId("price-context");
+  await expect(comparison).toContainText("Rungkut · Non-AC");
+  await expect(comparison).toContainText("252 iklan pada 12 November 2026");
+  await expect(comparison).toContainText("Rp79.167");
+  await expect(comparison).toContainText("Rp75.000");
+  await expect(comparison).toContainText("Sewa bulanan ada di atas rentang tengah iklan");
+  await expect(comparison).toContainText("sewa ada di dalam rentang tengah");
+  await expect(comparison).toContainText("CV MAPE");
+  const savedComparison = await comparison.innerText();
 
   // 4. What-if simulation: toggle AC checkbox and confirm 0 Firestore writes!
   const beforeRoomSnap = (await db().doc(`rooms/${REAL_CODE}`).get()).data();
@@ -214,6 +225,7 @@ test("profil-kost redirects without session and full estimate + simulation flow 
   await expect(page.getByTestId("price-simulation-delta")).toBeVisible();
   await expect(page.getByTestId("price-simulation-delta")).toContainText("+Rp350.000");
   expect(seenPredicts.length).toBe(callsBeforeSim + 1);
+  await expect(comparison).toHaveText(savedComparison, { useInnerText: true });
 
   const afterRoomSnap = (await db().doc(`rooms/${REAL_CODE}`).get()).data();
   const afterProfileSnap = (await db().doc("siteSettings/kostProfile").get()).data();
@@ -228,17 +240,22 @@ test("profil-kost redirects without session and full estimate + simulation flow 
 
   // 5. Desktop viewport (1280x800): simulated room shows Simulasi badge on the card.
   await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(comparison).toBeVisible();
   await page.goto(`/pengelola/kamar/${SIM_CODE}`);
   await expect(page.getByTestId("price-estimate-ready")).toBeVisible();
+  await expect(comparison).toHaveCount(0);
+  await expect(page.getByTestId("price-context-note")).toContainText("kamar simulasi");
   await expect(page.getByTestId("price-estimate-simulated-badge")).toHaveText("Simulasi");
 
   // 6. Public pages show "Air panas" facility, NEVER any price-prediction UI/text.
   await context.clearCookies();
   await page.goto("/");
+  await expect(comparison).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText("Perkiraan harga pasar");
   await expect(page.locator("body")).not.toContainText("Mamikos");
 
   await page.goto(`/kamar/${REAL_CODE}`);
+  await expect(comparison).toHaveCount(0);
   await expect(page.locator("body")).toContainText("Air panas");
   await expect(page.locator("body")).not.toContainText("Perkiraan harga pasar");
   await expect(page.locator("body")).not.toContainText("Mamikos");
@@ -247,6 +264,9 @@ test("profil-kost redirects without session and full estimate + simulation flow 
   // 7. kost-ml down: edit page still renders and lets manager save status/data, card shows unavailable.
   await stopPredictStandIn();
   await setSessionCookie(context, account.sessionCookie);
+  await page.goto(`/pengelola/kamar/${REAL_CODE}`);
+  await expect(page.getByTestId("price-context-note")).toContainText("Wilayah pembanding belum bisa dipastikan");
+  await expect(comparison).toHaveCount(0);
   await page.goto(`/pengelola/kamar/${SIM_CODE}`);
   await expect(page.getByTestId("price-estimate-unavailable")).toBeVisible();
   await expect(page.getByText("Perkiraan harga pasar sedang tidak tersedia.")).toBeVisible();

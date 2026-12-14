@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { simulateRoomPriceAction } from "@/app/pengelola/(panel)/actions";
 import { outlineToneClass } from "@/components/ui/form-styles";
 import { callAction } from "@/lib/action-client";
@@ -44,6 +44,7 @@ type Props = {
   monthlyPrice: number | null;
   isSimulated: boolean;
   initial: RoomPriceEstimateResult;
+  children?: ReactNode;
 };
 
 function sameToggles(a: SimulationToggleState, b: SimulationToggleState): boolean {
@@ -68,7 +69,7 @@ function positionBadgeClass(position: PricePosition): string {
   }
 }
 
-export function PriceEstimateCard({ code, monthlyPrice, isSimulated, initial }: Props) {
+export function PriceEstimateCard({ code, monthlyPrice, isSimulated, initial, children }: Props) {
   return (
     // panel-figma-v4 R13.1 ([turunan PF25]; Figma 28:438): a white card of
     // the edit page, labelled "Internal": the estimate is never a price for
@@ -153,6 +154,7 @@ export function PriceEstimateCard({ code, monthlyPrice, isSimulated, initial }: 
           initialToggles={initial.initialToggles}
         />
       )}
+      {children}
     </section>
   );
 }

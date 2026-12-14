@@ -4,6 +4,7 @@ import { getKostProfile } from "@/lib/server/kost-profile";
 import { estimateRoomMarketPrice, type RoomPriceEstimateResult } from "@/lib/server/price-prediction";
 import type { AdminRoom } from "@/lib/server/rooms";
 import { PriceEstimateCard } from "./price-estimate-card";
+import { RoomPriceContext } from "./room-price-context";
 
 // Async Server Component mounted inside its own <Suspense> boundary on
 // /pengelola/kamar/[code], so a slow or unreachable kost-ml or kostProfile
@@ -27,6 +28,11 @@ export async function RoomPriceEstimateSection({ room }: { room: AdminRoom }) {
       monthlyPrice={room.monthlyPrice}
       isSimulated={isSimulatedRoom(room)}
       initial={result}
-    />
+    >
+      <RoomPriceContext
+        room={room}
+        district={result.status === "ready" ? result.prediction.resolvedSubdistrict : null}
+      />
+    </PriceEstimateCard>
   );
 }

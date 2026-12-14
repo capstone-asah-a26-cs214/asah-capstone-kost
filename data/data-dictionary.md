@@ -92,6 +92,12 @@ berasal dari rentang `COSTS` di `ml/pipelines/maintenance_budget/data.py`
 dalam kelipatan Rp5.000, tanpa acuan tarif teknisi. Jadwal fisik dan
 estimasi bulanan hanya untuk demonstrasi.
 
+## `web/lib/server/price-context.json`
+
+Turunan terbatas untuk kartu pengelola Q7A, dibuat 14 Desember 2026 dari `data/clean/market-analysis/posisi-harga-kost.csv` dan `bq1-price-by-area-segment.csv`. Lihat [asal data spec 7](../docs/analysis/laporan-analisis-data.md). Potret pasar 12 November 2026. Syarat sumber eksternal belum diperiksa, pemakaian hanya internal sesuai izin spec 7 dan prediksi harga. Tidak ada akses iklan mentah atau unduhan baru.
+
+Jalankan dari `ml` dengan `python -m pipelines.market_analysis.price_context --output-dir ../web/lib/server`. Ekspor deterministik. `district` dan `marketDate` menentukan kecamatan dan tanggal iklan. Di tiap `segments`, `hasAc` dan `privateBathroom` membedakan kelompok. `count` menghitung iklan, `sized` menghitung yang memiliki ukuran. `monthly` dalam Rp per bulan, `area` dalam m² dan `perM2` dalam Rp per m² per bulan memuat P25, median dan P75 masing-masing. Kuartil yang sama dengan tarif historis tetap merupakan statistik iklan. Tidak ada isian bawaan.
+
 ## `data/simulated/sample-room.json`
 
 | Hal | Isi |
