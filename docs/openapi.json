@@ -1,6 +1,240 @@
 {
   "components": {
     "schemas": {
+      "AnswerAuditRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditItem"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AnswerAuditRequest",
+        "type": "object"
+      },
+      "AnswerAuditResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/AuditResult"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "AnswerAuditResponse",
+        "type": "object"
+      },
+      "AuditFaq": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "faq",
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "topic": {
+            "enum": [
+              "hewan",
+              "jam_malam"
+            ],
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "topic",
+          "text"
+        ],
+        "title": "AuditFaq",
+        "type": "object"
+      },
+      "AuditItem": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Answer",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "faq": "#/components/schemas/AuditFaq",
+                  "room": "#/components/schemas/AuditRoom"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/AuditFaq"
+                },
+                {
+                  "$ref": "#/components/schemas/AuditRoom"
+                }
+              ]
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "answer",
+          "sources"
+        ],
+        "title": "AuditItem",
+        "type": "object"
+      },
+      "AuditResult": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "enum": [
+              "consistent",
+              "review",
+              "insufficient"
+            ],
+            "title": "Label",
+            "type": "string"
+          },
+          "source_index": {
+            "anyOf": [
+              {
+                "maximum": 9.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Index"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pets",
+                  "curfew",
+                  "status",
+                  "price",
+                  "facility"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          }
+        },
+        "required": [
+          "label",
+          "topic",
+          "source_index"
+        ],
+        "title": "AuditResult",
+        "type": "object"
+      },
+      "AuditRoom": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 20,
+            "minLength": 1,
+            "pattern": "^[A-Z0-9-]+$",
+            "title": "Code",
+            "type": "string"
+          },
+          "facilities": {
+            "items": {
+              "enum": [
+                "bed",
+                "wardrobe",
+                "desk",
+                "chair",
+                "private_bathroom",
+                "fan",
+                "wifi",
+                "hot_water",
+                "tv",
+                "shower",
+                "sitting_toilet"
+              ],
+              "type": "string"
+            },
+            "maxItems": 11,
+            "title": "Facilities",
+            "type": "array"
+          },
+          "has_ac": {
+            "title": "Has Ac",
+            "type": "boolean"
+          },
+          "kind": {
+            "const": "room",
+            "title": "Kind",
+            "type": "string"
+          },
+          "monthly_price": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Price"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "occupied",
+              "unconfirmed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "status",
+          "monthly_price",
+          "has_ac",
+          "facilities"
+        ],
+        "title": "AuditRoom",
+        "type": "object"
+      },
       "ChatFaqFact": {
         "additionalProperties": false,
         "properties": {
@@ -1019,6 +1253,54 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/audit-answer": {
+      "post": {
+        "operationId": "audit_answer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerAuditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerAuditResponse"
+                }
+              }
+            },
+            "description": "Hasil per jawaban dalam urutan masukan."
+          },
+          "400": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "JSON rusak atau kosong."
+          },
+          "422": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Masukan tidak memenuhi skema."
+          }
+        },
+        "summary": "Check explicit claims against supplied facts"
+      }
+    },
     "/chat": {
       "post": {
         "operationId": "chat_reply",

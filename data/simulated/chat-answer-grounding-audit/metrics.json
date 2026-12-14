@@ -1,0 +1,88 @@
+{
+  "seed": 42,
+  "labels": [
+    "consistent",
+    "review",
+    "insufficient"
+  ],
+  "dev": {
+    "cases": 135,
+    "support": {
+      "consistent": 45,
+      "review": 45,
+      "insufficient": 45
+    },
+    "accuracy": 1.0,
+    "precision": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "recall": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "macro_f1": 1.0,
+    "coverage": 0.6666666666666667,
+    "confusion": [
+      [
+        45,
+        0,
+        0
+      ],
+      [
+        0,
+        45,
+        0
+      ],
+      [
+        0,
+        0,
+        45
+      ]
+    ],
+    "errors": []
+  },
+  "test": {
+    "cases": 45,
+    "support": {
+      "consistent": 15,
+      "review": 15,
+      "insufficient": 15
+    },
+    "accuracy": 1.0,
+    "precision": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "recall": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "macro_f1": 1.0,
+    "coverage": 0.6666666666666667,
+    "confusion": [
+      [
+        15,
+        0,
+        0
+      ],
+      [
+        0,
+        15,
+        0
+      ],
+      [
+        0,
+        0,
+        15
+      ]
+    ],
+    "errors": []
+  },
+  "is_simulated": true,
+  "label": "SIMULASI — bukan data usaha Kost Umik Susi"
+}

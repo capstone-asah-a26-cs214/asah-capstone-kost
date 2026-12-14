@@ -1,8 +1,8 @@
 # Kontrak API — Katalog Online Kamar Kost Umik Susi (A26-CS214)
 
-> **Status:** v0.23, 8 Desember 2026 (perubahan sejak v0.5 tercatat di bagian 6). Versi 0.5 (17 November 2026, disetujui pemilik repo pada tanggal yang sama) menuliskan lima keputusan pemilik repo dari 16 November 2026 (riwayatnya di bagian 6). Bagian dari spec `project-foundation`. Frontend dan backend satu basis kode Next.js, sehingga kontrak hanya memuat route API `kost-web` dan kontrak `kost-web` ke `kost-ml`.
+> **Status:** v0.24, 14 Desember 2026 (perubahan sejak v0.5 tercatat di bagian 6). Versi 0.5 (17 November 2026, disetujui pemilik repo pada tanggal yang sama) menuliskan lima keputusan pemilik repo dari 16 November 2026 (riwayatnya di bagian 6). Bagian dari spec `project-foundation`. Frontend dan backend satu basis kode Next.js, sehingga kontrak hanya memuat route API `kost-web` dan kontrak `kost-web` ke `kost-ml`.
 >
-> Belum ada endpoint yang diimplementasikan. Kolom "Pemilik" menyebut spec yang mengimplementasikannya. Ubah berkas ini lebih dulu, baru kode yang memakainya.
+> Kolom pemilik menyebut spec yang mengimplementasikan endpoint. Ubah kontrak sebelum kode pemakainya.
 >
 > **[turunan]** berarti rincian yang diturunkan dari aturan pemilik repo dan belum dikonfirmasi satu per satu; daftarnya ada di `.kiro/specs/project-foundation/design.md` bagian "Design Decisions". **[belum terverifikasi]** berarti belum ditemukan di dokumentasi resmi.
 
@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | Route API publik `kost-web` | Browser, pemeriksa kesehatan | `GET /health`, `POST /api/chat`, `POST /api/chat/warmup`, `POST /api/whatsapp-clicks`, `POST /api/visits`, `GET /foto/...` |
 | Route API pengelola `kost-web` | Browser dengan sesi pengelola | `POST /api/admin/rooms/{code}/photos`, `GET /pengelola/indikator/unduh` |
-| Kontrak `kost-web` ke `kost-ml` | Hanya `kost-web` | `GET /health`, `POST /classify`, `POST /chat`, `POST /chat/suggestions`, `POST /predict-price` |
+| Kontrak `kost-web` ke `kost-ml` | Hanya `kost-web` | `GET /health`, `POST /classify`, `POST /chat`, `POST /chat/suggestions`, `POST /predict-price`, `POST /audit-answer` |
 
 Halaman dan Server Action bukan bagian kontrak ini. Keduanya dijelaskan di `design.md`.
 
@@ -648,7 +648,29 @@ Catatan:
 - Skema OpenAPI `kost-ml` diekspor ke `docs/openapi.json` dengan `python -m app.export_openapi`.
 - Berkas itu pengganti `/docs` yang tidak terbuka untuk umum. Isinya dihasilkan dari kode, tidak ditulis tangan.
 - Bila `docs/openapi.json` dan berkas ini berbeda, berkas ini yang benar dan kodenya diperbaiki.
-- Berkas itu belum ada sampai `kost-ml` diimplementasikan.
+
+### 4.7 `POST /audit-answer`
+
+Pemilik `chat-answer-grounding-audit` (Q8A). Hanya dipanggil `kost-web` untuk pengelola sesuai 4.1, setelah permintaan pemeriksaan. Tanpa Gemini, embedding, penyimpanan maupun pencatatan teks. Tidak ada perubahan jalur chat atau kontrak publik.
+
+Body JSON tertutup. Semua kolom wajib. `items` berisi 1–50 objek berurutan. Tiap objek membawa `answer` (jawaban tersamar, 1–2.000 karakter setelah pemangkasan spasi tepi) dan `sources` (1–10 fakta). Setiap fakta memakai salah satu bentuk berikut.
+
+| `kind` | Kolom lain |
+| --- | --- |
+| `faq` | `topic` bernilai `hewan` atau `jam_malam`, `text` isi jawaban FAQ tersamar 1–600 karakter setelah pemangkasan spasi tepi. |
+| `room` | `code` 1–20 huruf kapital ASCII, angka atau tanda hubung. `status` sesuai 1.4. `monthly_price` bilangan bulat nonnegatif atau null. `has_ac` boolean. `facilities` array hingga 11 kunci unik dari `bed`, `wardrobe`, `desk`, `chair`, `private_bathroom`, `fan`, `wifi`, `hot_water`, `tv`, `shower`, `sitting_toilet`. |
+
+`kost-web` menyaring sumber aktif dan terverifikasi berdasarkan ID yang tercatat dan waktu pembaruan. Jika bukti historis tidak dapat dipastikan, penilaian ditahan di web. Tidak mengirim pertanyaan pengunjung, dokumen mentah, identitas, ID rekaman atau waktu. Kode kamar dipakai hanya untuk mencocokkan klaim.
+
+Respons 200 JSON dengan `Cache-Control: no-store`. `results` berisi tepat satu hasil per item dalam urutan semula. Hasil memuat ketiga kolom berikut.
+
+| Kolom | Nilai |
+| --- | --- |
+| `label` | `consistent` untuk klaim yang didukung, `review` untuk potensi pertentangan, atau `insufficient` jika tidak dapat dinilai. Pertentangan diutamakan. |
+| `topic` | `pets`, `curfew`, `status`, `price`, `facility`. Null untuk `insufficient`. |
+| `source_index` | Indeks sumber dalam item mulai dari 0. Null untuk `insufficient`. |
+
+Galat mengikuti 1.3. JSON kosong atau rusak memberi 400 `BAD_REQUEST`, pelanggaran skema memberi 422 `VALIDATION_ERROR`. Respons tidak sah, layanan lama tanpa endpoint ini atau batas waktu tercapai membuat audit tidak tersedia. Riwayat tetap dapat dibaca.
 
 ## 5. Yang tidak ada di kontrak ini
 
@@ -701,3 +723,4 @@ Tetap tidak ada:
 | 0.21 | 7 Desember 2026 | Keputusan pemilik repo, spec `catalog-reach` R11: langkah 4e di `POST /chat` (4.4). Pertanyaan yang dipetakan ke fasilitas bersama tercatat dijawab dengan templat tanpa Gemini (`reply_type: "answer"`, `generated_by: "static_faq"`, `answer_path: "fallback"`). Fasilitas bersama baku yang tidak tercatat tetap `no_data`. Bentuk request dan response tidak berubah, jadi urutan deploy bebas. |
 | 0.22 | 8 Desember 2026 | Spec `owner-insights` (keputusan pemilik repo, 8 Desember 2026):<br>• respons `POST /chat` (4.4) mendapat field `nearest_topic` (daftar tertutup, diisi juga di bawah ambang) dan `source_ids`; log `chat_answer` diakhiri `nearest_topic=`;<br>• `POST /api/chat` (2.2): `chatEvents` mencatat `nearestTopic`; teks jawaban yang sudah disamarkan disimpan di koleksi baru `chatAnswers` dengan `expiresAt` 90 hari; keduanya tidak dikirim ke browser;<br>• `GET /pengelola/indikator/unduh` (3.2): kolom terakhir baru `masa_uji_coba`.<br>Request tidak berubah. `kost-web` baru menerima respons lama (field tidak ada dibaca `null` dan `[]`) dan baru, jadi `kost-web` di-deploy lebih dulu, lalu `kost-ml`; rollback dalam urutan terbalik. |
 | 0.23 | 8 Desember 2026 | Spec `room-management` R12.10 (keputusan pemilik repo, 8 Desember 2026): `GET /pengelola/indikator/unduh?jenis=status` (3.2) melewati event kamar yang dokumennya sudah dihapus dan, bila ada, diakhiri satu baris keterangan 9 kolom (`jenis` = `keterangan`). Kolom tidak berubah. Hanya `kost-web`. |
+| 0.24 | 14 Desember 2026 | Q8A menambah audit deterministik privat pada 4.7. Layanan lama tetap dapat menyajikan riwayat biasa. |

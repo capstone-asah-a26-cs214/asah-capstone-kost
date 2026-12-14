@@ -98,6 +98,13 @@ Turunan terbatas untuk kartu pengelola Q7A, dibuat 14 Desember 2026 dari `data/c
 
 Jalankan dari `ml` dengan `python -m pipelines.market_analysis.price_context --output-dir ../web/lib/server`. Ekspor deterministik. `district` dan `marketDate` menentukan kecamatan dan tanggal iklan. Di tiap `segments`, `hasAc` dan `privateBathroom` membedakan kelompok. `count` menghitung iklan, `sized` menghitung yang memiliki ukuran. `monthly` dalam Rp per bulan, `area` dalam m² dan `perM2` dalam Rp per m² per bulan memuat P25, median dan P75 masing-masing. Kuartil yang sama dengan tarif historis tetap merupakan statistik iklan. Tidak ada isian bawaan.
 
+## `data/simulated/chat-answer-grounding-audit/`
+
+**SIMULASI — bukan data usaha Kost Umik Susi.** Templat buatan proyek, 14 Desember 2026. Tanpa data pengunjung, unduhan, materi pihak luar atau penggunaan ulang riwayat. Dari `ml` jalankan `python -m pipelines.answer_audit` dengan seed 42.
+
+- `pairs.csv` berisi 180 baris. `case_id` adalah kode kasus, `topic` topik, `source_fact` fakta JSON buatan, `source_changed` penanda fakta lebih baru dari jawaban, `answer` klaim, `expected_label` kelas acuan, `paraphrase_group` grup kalimat, `split` pengembangan atau uji. Semua bertanda `is_simulated` dan `label`.
+- `metrics.json` menyimpan hasil per bagian termasuk jumlah, cakupan dan ID kesalahan. `first-run.json` mengarsipkan evaluasi awal sebelum penanganan ajakan klarifikasi, tanpa ditimpa saat dijalankan ulang. Lihat [laporan simulasi](../docs/analysis/chat-answer-grounding-audit.md).
+
 ## `data/simulated/sample-room.json`
 
 | Hal | Isi |
