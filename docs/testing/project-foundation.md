@@ -6085,6 +6085,36 @@ berurutan dengan `npm run build` di salinan terpisah sebelum commit.
 Ketiganya lulus, dengan log `F:\kost-scratch\goal-all\logs\build-<spec>.txt`.
 Tidak ada perubahan kontrak API, bentuk dokumen, tanggal resmi atau produksi.
 
+### Sesi 14 Desember 2026 (demo Q1A dan rekomendasi pilihan A)
+
+Setelah revisi Q1A, pemilik menyetujui [K-A sampai K-E](../keputusan.md#keputusan-pemilik-repo-pada-14-desember-2026).
+Pengujian pada branch lokal `feat/q1a-owner-actions` memakai Windows, Node.js
+24.16.0, Python 3.12, Chromium dan emulator `demo-kost-umik-susi`. Setiap
+baris di bawah merujuk hasil dua rangkaian penuh yang lulus untuk spec itu.
+Log ada di `F:\kost-scratch\goal-all\logs\`. Gunakan akhiran `-all.txt` dan
+`-e2e.txt`. Catatan masing-masing spec memuat log per tugas dan percobaan awal.
+
+| Spec dan tugas | Awalan log penuh | Unit | Emulator | E2E |
+| --- | --- | ---: | ---: | ---: |
+| [Ringkasan T6](owner-action-brief.md) | `demo-owner-6` | 2129 | 852 | 587 |
+| [Indikator T7](promotion-channel-insights.md) | `demo-channel-7` | 2131 | 852 | 588 |
+| [A/B T1](promotion-experiment-lab.md) | `ab-1b` | 2131 | 852 | 588 |
+| [Pembayaran sintetis T1](clustering-comparison.md) | `cluster-1b` | 2131 | 852 | 588 |
+| [Perawatan T1](maintenance-budget-forecast.md) | `budget-1b` | 2131 | 852 | 588 |
+| [Awal resmi T1](official-data-start.md) | `official-1c` | 2137 | 852 | 589 |
+| [Pembanding harga T1](room-price-context.md) | `price-1` | 2144 | 852 | 589 |
+| [Audit chatbot T1–T2](chat-answer-grounding-audit.md) | `audit-2` | 2148 | 853 | 590 |
+| [Siklus kamar T1](room-occupancy-cycles.md) | `cycles-1` | 2156 | 853 | 591 |
+| [Pencarian T1–T2](natural-language-room-search.md) | `search-2c` | 2165 | 853 | 593 |
+| [Bukti v4 T1](price-model-refinement.md) | `refine-1` | 2165 | 853 | 593 |
+
+Pengujian Python terakhir meloloskan 986 kasus (`refine-1-pytest.txt`).
+Kontrak lokal 0.24 dan 0.25 mencakup audit deterministik serta penerjemahan
+kriteria katalog. OpenAPI diekspor setiap kali endpoint privat bertambah.
+Demo lokal memerlukan contoh dari checkout lengkap. Tanggal resmi tetap.
+Tidak ada perubahan bentuk dokumen Firestore, model harga atau produksi.
+Uji dengan pengelola dan cetak fisik belum dijalankan.
+
 ### Arsip rincian `docs/STATUS.md` (8 Desember 2026)
 
 Pemilik repo meminta `docs/STATUS.md` diringkas kembali ke sekitar 80 baris tanpa menghapus fakta (8 Desember 2026). Rincian berikut dipindah utuh dari STATUS; di STATUS kini tinggal ringkasan satu kalimat dengan rujukan bukti.

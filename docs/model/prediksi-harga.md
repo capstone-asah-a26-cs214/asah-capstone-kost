@@ -1,5 +1,7 @@
 # Prediksi harga
 
+[Panduan internal pemilik untuk membaca galat v4](../analysis/price-model-refinement.md) menjelaskan hasil khusus Rungkut dan arah selisih per rentang harga iklan. Keputusan Q7A mempertahankan v4.
+
 Rincian ini dipindah dari `README.md` bagian 10 (keputusan pemilik repo,
 7 Desember 2026). Ringkasannya ada di [README](../../README.md). Catatan uji
 lengkap ada di [`docs/testing/price-prediction.md`](../testing/price-prediction.md).
