@@ -46,6 +46,31 @@ paparan independen per varian dalam tiap skenario.
 
 Hanya untuk demonstrasi metode. Tidak dipakai sebagai data kunjungan atau klik usaha.
 
+## `data/simulated/clustering-comparison/`
+
+**Data simulasi.** Dibuat lokal pada 14 Desember 2026. Dari `ml/`,
+`python -m pipelines.clustering_comparison` membuat semua berkas dengan seed 42.
+Data dibuat sendiri tanpa unduhan atau lisensi pihak ketiga. `is_simulated`
+selalu benar dan `label` menyatakan simulasi. `synthetic_contract_id` hanya
+kode buatan. Tanpa pekerjaan, nama, kontak, nomor rekening atau pengenal orang.
+
+**[asumsi]** 200 kontrak, enam bulan mulai Januari 2026, jatuh tempo tanggal
+5, pelunasan penuh atau belum ada. Setiap skenario mendapat 50 kontrak.
+Peluang terlambat 0%, 25%, 80% atau 85%. Jika terlambat, peluang belum
+lunas masing-masing 0%, 0%, 5% atau 55%. Selisih hari pembayaran yang
+sudah masuk diacak dari 4 hari lebih awal sampai 25 hari terlambat.
+Tagihan Rp750.000, Rp900.000 atau Rp1.100.000 dipilih terpisah dari pola.
+
+| Berkas | Kolom dan batas |
+| --- | --- |
+| `contracts.csv` | Satu baris per kode. `start_month` bulan pertama. |
+| `bills.csv` | `billing_month` bulan tagihan, `due_day` jatuh tempo, `paid_day` tanggal masuk (kosong jika belum bayar), `amount_due` dan `amount_paid` rupiah simulasi, `days_late` hari terlambat sampai pelunasan atau 30 Juni. |
+| `features.csv` | Per 31 Mei. `recency` hari sejak jatuh tempo terakhir yang terlambat (152 jika tidak pernah), `frequency` jumlahnya, `unpaid` rupiah belum lunas, `unpaid_share` proporsinya terhadap total tagihan, `median_late` median lama keterlambatan positif (0 jika tidak ada), `on_time_share` proporsi tepat waktu. |
+| `results.json` | Konfigurasi, kolom fitur, sidik SHA-256 matriks baku, tiga skor internal, ARI subsampel, profil grup dan `later_late_share` (proporsi terlambat Juni). `choice` pilihan ilustrasi atau `reason` alasan skor ditahan. |
+
+Skor dan visualisasi hanya menjelaskan data buatan. Tidak dipakai untuk
+menilai orang, mengurutkan kamar atau mengirim pengingat.
+
 ## `data/simulated/sample-room.json`
 
 | Hal | Isi |
