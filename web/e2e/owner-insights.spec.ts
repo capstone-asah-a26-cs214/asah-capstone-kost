@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { Timestamp } from "firebase-admin/firestore";
 import { accountWithSession, setSessionCookie } from "./auth-helpers";
+import { expectDemoSheet } from "./demo-sheet-helpers";
 import { AUTH_DOWN_SERVER, FIRESTORE_DOWN_SERVER, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
 import { expectFitsPhoneWidth, expectPanelNavigationHidden, expectTouchTargets, signInAsManager } from "./panel-helpers";
@@ -13,7 +14,7 @@ import { startStandalone, type StandaloneProcess } from "./standalone-process";
 // answer, and number here is made up (codes E2E-OI-...).
 
 const SIGN_IN_URL = /\/pengelola\/masuk$/;
-const ROUTES = ["/pengelola/ringkasan", "/pengelola/chatbot"] as const;
+const ROUTES = ["/pengelola/ringkasan", "/pengelola/chatbot", "/pengelola/ringkasan?demo=1"] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function wibDay(offsetDays = 0): string {
@@ -183,6 +184,7 @@ test.describe("access control and resilience (R1.12, R4.9, R5.1)", () => {
       expect(raw.headers().location ?? "", route).toContain("/pengelola/masuk");
       const body = await raw.text();
       expect(body, route).not.toContain("E2E-OI");
+      expect(body, route).not.toContain("Contoh tindakan pemilik");
     }
 
     await setSessionCookie(context, "cookie-palsu");
@@ -239,10 +241,50 @@ test.describe("access control and resilience (R1.12, R4.9, R5.1)", () => {
       await expect(page.getByTestId("owner-action-brief")).toHaveCount(0);
       await expect(page.getByTestId("chat-answers-empty")).toHaveCount(0);
     }
+    await page.goto(firestoreDownBase + "/pengelola/ringkasan?demo=1");
+    await expect(page.getByTestId("demo-sheet").locator("li")).toHaveCount(3);
   });
 });
 
 test.describe("/pengelola/ringkasan (R1, R2.4, R2.5)", () => {
+  test("isolates the labelled owner demo from the selected month, screen and A4 (R4)", async ({ page, context }) => {
+    await signInAsManager(context);
+    await seedSummaryData();
+    const profile = db().doc("siteSettings/kostProfile");
+    await profile.set({ gender: "putra", officialDataFrom: null });
+    const before = (await profile.get()).data();
+    const url = "/pengelola/ringkasan?bulan=" + wibDay().slice(0, 7);
+    await page.goto(url);
+    await expect(page.getByTestId("owner-action-brief").locator("li")).toHaveCount(0);
+    await expect(page.getByTestId("owner-summary")).toContainText("E2E-OI");
+    await page.getByRole("link", { name: "Lihat demo tindakan" }).click();
+    const demo = page.getByTestId("demo-sheet");
+    await expect(demo.getByText("Data simulasi", { exact: true })).toBeVisible();
+    await expect(demo.locator("li")).toHaveCount(3);
+    await expect(demo).toContainText("3 laporan");
+    await expect(demo).toContainText("2 kamar");
+    await expect(demo).toContainText("3 pertanyaan");
+    await expect(demo).not.toContainText("Data resmi");
+    await expect(page.getByTestId("owner-summary")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText("E2E-OI");
+    await expectFitsPhoneWidth(page);
+    await expectTouchTargets(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expectNoHorizontalOverflow(page, 1280);
+    await expectDemoSheet(page, "actions-demo");
+    await demo.getByRole("link", { name: "Kembali ke data usaha" }).click();
+    await expect(page).toHaveURL(url);
+    await expect(page.getByTestId("owner-summary")).toContainText("E2E-OI");
+    await expect(demo).toHaveCount(0);
+    for (const value of ["", "unknown", "1&demo=1"]) {
+      await page.goto(url + "&demo=" + value);
+      await expect(demo.getByRole("alert")).toBeVisible();
+      await expect(demo.locator("li")).toHaveCount(0);
+      await expect(page.getByTestId("owner-summary")).toHaveCount(0);
+    }
+    expect((await profile.get()).data()).toEqual(before);
+  });
+
   test("owner actions use official evidence and fit a dense mixed month on one A4 without ML", async ({ page, context }) => {
     await signInAsManager(context);
     const at = Timestamp.fromDate(new Date("2026-10-31T17:00:00Z"));

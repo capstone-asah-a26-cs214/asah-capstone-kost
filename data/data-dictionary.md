@@ -2,6 +2,18 @@
 
 Setiap berkas data di `data/` dicatat di sini: sumber, lisensi, tanggal dibuat atau diunduh, dan arti tiap kolom (`CLAUDE.md` bagian 8). Data simulasi disimpan di `data/simulated`, diberi label di dalam berkas dan di tampilan, dan tidak dilaporkan sebagai data usaha.
 
+## `data/simulated/owner-action-demo.json`
+
+**Data simulasi.** Agregat fiktif dibuat lokal pada 14 Desember 2026.
+Jalankan `python -m pipelines.owner_action_demo` dari `ml/` tanpa masukan data usaha.
+Tidak ada unduhan atau lisensi pihak ketiga. Hanya dipakai untuk demo Ringkasan.
+
+**[asumsi]** `seed` 42, `is_simulated` selalu benar, `label` menyatakan simulasi.
+`start` dan `end` adalah awal dan akhir November 2026 WIB. Hitungan yang
+dibangkitkan meliputi `pending` (1–3 laporan masuk belum selesai), `available`
+(2–5 kamar tersedia pada akhir bulan), dan `unanswered` (3–9 pertanyaan yang
+perlu ditinjau). Angka tidak masuk ke rekap usaha.
+
 ## `data/simulated/sample-room.json`
 
 | Hal | Isi |

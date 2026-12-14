@@ -43,8 +43,7 @@ export function buildOwnerActionBrief(
   realCodes: ReadonlySet<string>,
 ): OwnerActionBrief {
   const period = ownerActionPeriod(month, input.officialDataFrom);
-  const actions: OwnerAction[] = [];
-  if (period.state !== "official") return { ...period, actions };
+  if (period.state !== "official") return { ...period, actions: [] };
 
   const { start, end } = period;
   const included = (day: string) => day >= start && day <= end && isCalendarDate(day);
@@ -59,26 +58,32 @@ export function buildOwnerActionBrief(
       isCalendarDate(log.doneDay) && log.doneDay > end;
     if (OPEN_MAINTENANCE_STATUSES.includes(log.status) || doneLater) pending.add(log.id);
   }
-  if (pending.size > 0) actions.push({ kind: "maintenance", count: pending.size });
-  else if (rooms.unconfirmed > 0) actions.push({ kind: "unconfirmed", count: rooms.unconfirmed });
-
-  if (rooms.available > 0) actions.push({ kind: "promotion", count: rooms.available });
-
   const unanswered = summarizeUnansweredTopics(input.chatEvents.filter((event) => included(event.day)))
     .reduce((total, row) => total + row.total, 0);
-  if (unanswered > 0) {
-    actions.push({ kind: "faq", count: unanswered });
-  } else {
+  let visitsWithoutClicks = 0;
+  if (unanswered === 0) {
     const traffic = summarizeTrafficWindow(
       input.visitDays.filter((row) => included(row.day)),
       input.clickDays.filter((row) => included(row.day)),
       { start, end, days: diffWibDays(start, end) + 1 },
     );
-    if (traffic.totalVisits > 0 && traffic.totalWhatsappClicks === 0) {
-      actions.push({ kind: "visitsWithoutClicks", count: traffic.totalVisits });
-    }
+    if (traffic.totalWhatsappClicks === 0) visitsWithoutClicks = traffic.totalVisits;
   }
-  return { ...period, actions };
+  return { ...period, actions: selectOwnerActions({ ...rooms, pending: pending.size, unanswered, visitsWithoutClicks }) };
+}
+
+// The same rules can illustrate a fictional month without passing a simulated
+// room into computeOwnerSummary or fabricating an official start date.
+export function selectOwnerActions(counts: {
+  pending: number; unconfirmed: number; available: number; unanswered: number; visitsWithoutClicks: number;
+}): OwnerAction[] {
+  const actions: OwnerAction[] = [];
+  if (counts.pending > 0) actions.push({ kind: "maintenance", count: counts.pending });
+  else if (counts.unconfirmed > 0) actions.push({ kind: "unconfirmed", count: counts.unconfirmed });
+  if (counts.available > 0) actions.push({ kind: "promotion", count: counts.available });
+  if (counts.unanswered > 0) actions.push({ kind: "faq", count: counts.unanswered });
+  else if (counts.visitsWithoutClicks > 0) actions.push({ kind: "visitsWithoutClicks", count: counts.visitsWithoutClicks });
+  return actions;
 }
 
 export function ownerActionText(action: OwnerAction, isCurrent: boolean): string {

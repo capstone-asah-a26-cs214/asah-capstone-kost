@@ -1,5 +1,7 @@
 # Design — owner-action-brief
 
+Disetujui sekaligus oleh pemilik repo melalui /goal, 14 Desember 2026, tanpa tinjauan per spec; ditinjau ulang setelah goal selesai.
+
 **Disetujui pemilik repo pada 13 Desember 2026** bersama [requirements](requirements.md) dan [tasks](tasks.md).
 
 ## Sumber dan alur (R1, R3)
@@ -55,3 +57,12 @@ Keluaran internal membedakan data belum resmi, masa uji coba, periode resmi tanp
 - **Emulator** menguji hasil gabungan pembaca dengan laporan duplikat hasil dua kueri, penyelesaian setelah tanggal acuan, area bersama, kamar simulasi dan metadata chatbot sebelum serta sesudah awal resmi.
 - **Playwright** memperluas `web/e2e/owner-insights.spec.ts` dan memeriksa regresi `maintenance-log.spec.ts`. Uji sesi ditolak, bulan tidak sah, navigasi, data kosong, tanpa ML, 360 dan 1280 px. Periksa PDF A4 dengan tiga tindakan, tiga kamar terlama, empat sumber, semua jenis jawaban, semua kategori perawatan dan penanda bulan campuran. Periksa jumlah halaman, keterbacaan dan bagian akhir yang utuh.
 - **Uji penggunaan bila tersedia** mencatat apakah pemilik dapat menyebut tindakan beserta alasannya setelah membaca ringkasan. Laporkan terpisah dari hasil teknis.
+
+## Revisi demo R4
+
+**[asumsi]** Tampilkan hanya contoh bagian tindakan di halaman Ringkasan yang sama dengan `?demo=1`. Bulan sah hanya dipakai untuk tautan kembali. Pemilihan contoh bersifat eksplisit, tidak disimpan dalam cookie atau profil. Tolak nilai lain dan parameter ganda. Sesi tetap diperiksa oleh `AdminGate` di dalam `Suspense`. Cabangkan sebelum memulai pembacaan Firestore, tanpa klien ML atau perubahan API (kontrak bagian 1.1).
+
+- **[asumsi]** Jalankan `python -m pipelines.owner_action_demo` dari `ml`. Seed 42 menghasilkan satu potret agregat sebulan dengan jumlah laporan terbuka, kamar tersedia, dan pertanyaan untuk ditinjau. Hanya simpan JSON berlabel di `data/simulated/owner-action-demo.json`. Catat di kamus data.
+- `next.config.ts` membaca contoh saat build lokal. `compiler.defineServer` menyertakan isinya untuk server saja. Build konteks `web/` tanpa folder data tetap dapat berjalan tanpa tautan demo. Uji Zod atas bentuk tertutup, penanda, tanggal dan hitungan mencegah pemakaian data keliru. Kegagalan hanya memengaruhi contoh.
+- Pisahkan pemilihan butir dari pengumpulan bukti resmi di `owner-action-brief.ts`. Gunakan aturan dan teks yang sama untuk kedua jalur. Lembar demo memakai judul dan periode tersendiri tanpa status resmi buatan. Tombol cetak serta tautan kembali disembunyikan ketika mencetak. Pertahankan hitam putih dan label “Data simulasi”.
+- Pytest memeriksa reproduksi. Vitest menguji parameter, batas data, tiga butir dan kegagalan. Playwright dalam `owner-insights.spec.ts` menguji sesi, mode biasa, kegagalan layanan, pemisahan data, layar dan hasil PDF. Pastikan dokumen profil tidak berubah.

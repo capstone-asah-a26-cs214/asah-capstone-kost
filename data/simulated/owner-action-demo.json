@@ -1,0 +1,10 @@
+{
+  "is_simulated": true,
+  "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+  "seed": 42,
+  "start": "2026-11-01",
+  "end": "2026-11-30",
+  "pending": 3,
+  "available": 2,
+  "unanswered": 3
+}

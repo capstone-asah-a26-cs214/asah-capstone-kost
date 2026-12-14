@@ -27,3 +27,17 @@ Pada tugas 3, pemeriksaan tipe pertama menemukan `answerPath` belum terisi pada 
 - **Batas riwayat.** Laporan yang dibuka kembali dapat kehilangan tanggal penyelesaian lama. Dasar saran terbatas pada laporan yang masuk dalam rentang resmi dan belum tercatat selesai pada tanggal acuan menurut data yang tersisa. Klik tanpa atribusi tidak masuk angka empat sumber.
 
 **Uji pemahaman langsung oleh pemilik belum dijalankan.** Saat tersedia, minta pemilik menyebut tindakan beserta alasannya dari lembar yang dibaca. Hasil cetak fisik pada printer pengelola juga belum diuji.
+
+## Revisi 14 Desember 2026, tugas 6 (R4)
+
+Semua log berikut ada di `F:\kost-scratch\goal-all\logs\` dengan awalan `demo-owner-6-` dan ekstensi `.txt`.
+
+| Pengujian | Hasil dan akhiran log |
+| --- | --- |
+| Pembangkit dan reproduksi | `pipeline` menghasilkan satu contoh. `pytest` lulus 886 uji termasuk reproduksi dan kesetaraan berkas. |
+| Tipe, lint, unit | `types` dan `lint` lulus. `unit` lulus 2129 uji termasuk JSON tidak valid, bidang asing, label salah dan hitungan di luar batas. |
+| Playwright terarah | `build`, `prepare`, `focus` lulus, 11 uji di `owner-insights.spec.ts`. |
+| Run penuh | `all` lulus 2129 unit dan 852 emulator. `e2e` lulus 587 uji. |
+| Cetak | `pdf` mencatat satu A4 tegak. Render memperlihatkan label Data simulasi dan tiga tindakan lengkap untuk November contoh. |
+
+Dengan sesi admin dan tanggal resmi kosong, demo hanya memuat contoh berlabel. Uji memeriksa profil tetap sama, bulan tetap terpilih saat kembali, lebar 360 dan 1280 px, Firestore mati, Auth mati, sesi palsu dan non-admin serta parameter ganda atau keliru. Mode biasa tetap tanpa saran jika tanggal belum diisi. Untuk presentasi, bangun `web` dari checkout lengkap sesudah menyiapkan data. Build dengan konteks Docker `web/` saja tidak menyertakan berkas simulasi sehingga tautan tidak muncul. Tidak ada pengujian printer fisik atau perubahan produksi.

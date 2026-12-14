@@ -1,6 +1,23 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import type { NextConfig } from "next";
 
+// Local presentations can include a pipeline snapshot from the repository.
+// A build with only the web/ context still serves the regular panel.
+function demoSnapshot(file: string): string {
+  try {
+    return readFileSync(resolve(__dirname, "../data/simulated", file), "utf8");
+  } catch {
+    return "";
+  }
+}
+
 const nextConfig: NextConfig = {
+  compiler: {
+    defineServer: {
+      OWNER_ACTION_DEMO_JSON: demoSnapshot("owner-action-demo.json"),
+    },
+  },
   // One self-contained server bundle for the Cloud Run image.
   output: "standalone",
   // Room data is read from Firestore on every request; nothing opts into

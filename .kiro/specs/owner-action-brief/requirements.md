@@ -1,5 +1,7 @@
 # Requirements — owner-action-brief
 
+Disetujui sekaligus oleh pemilik repo melalui /goal, 14 Desember 2026, tanpa tinjauan per spec; ditinjau ulang setelah goal selesai.
+
 **Disetujui pemilik repo pada 13 Desember 2026.** Prioritas 2 Q1A, ide 3 dari masukan M1 dan I4.
 
 [Rancangan teknis](design.md) · [Urutan tugas](tasks.md)
@@ -31,3 +33,12 @@ Perubahan terbatas pada `/pengelola/ringkasan`. Seluruh bagian [owner-insights R
 - **R3.3** IF sesi hilang, tidak sah atau tanpa klaim admin, THEN THE SYSTEM SHALL mengalihkan ke halaman masuk tanpa data. IF pemeriksaan sesi gagal, THEN THE SYSTEM SHALL menampilkan “Sesi belum bisa diperiksa” tanpa data.
 - **R3.4** WHILE data dibaca, THE SYSTEM SHALL mempertahankan status memuat. IF Firestore gagal dibaca, THEN THE SYSTEM SHALL menampilkan pesan gagal dan Muat ulang untuk bulan terpilih tanpa angka atau saran.
 - **R3.5** WHILE `kost-ml` atau Gemini tidak tersedia, THE SYSTEM SHALL menghasilkan keluaran yang sama untuk masukan yang sama dengan perhitungan lokal di server. Tidak ada pembacaan tambahan, penyimpanan hasil, atau pengiriman otomatis.
+
+## R4 — Demonstrasi terpisah untuk presentasi (K-D)
+
+Sebagai pengelola, saya ingin memperlihatkan contoh tindakan dan alasannya sebelum pencatatan resmi dimulai tanpa mengubah profil kost.
+
+- **R4.1** WHEN pengelola membuka Ringkasan biasa, THE SYSTEM SHALL mempertahankan R1–R3 dan menawarkan tautan terpisah ke demo saat contoh tersedia, termasuk ketika tanggal resmi masih kosong. **[asumsi]** Tautan tetap dapat dipakai untuk latihan sesudah masa uji coba.
+- **R4.2** WHEN pengelola memilih demo, THE SYSTEM SHALL membuka lembar khusus berisi periode contoh, tiga tindakan dari aturan R2 dengan jumlah pendukung, label “Data simulasi” dan keterangan bahwa contoh tidak menggambarkan usaha. Sediakan jalan kembali ke bulan yang dipilih dan tombol cetak. Label dan seluruh contoh harus terbaca pada 360 dan 1280 px serta satu halaman A4.
+- **R4.3** WHILE demo terbuka, THE SYSTEM SHALL hanya menggunakan data simulasi berlabel dari pipeline dengan seed tetap, tanpa memuat rekap, profil, kamar atau perawatan usaha, mengirim data, mengubah tanggal resmi atau menulis ke Firestore. Gangguan Firestore dan ML tidak menghalangi demo setelah sesi sah.
+- **R4.4** IF permintaan demo salah atau berulang, data hilang, kosong, rusak atau tidak berlabel, THEN THE SYSTEM SHALL memberi penjelasan dan tautan kembali tanpa angka atau campuran data. IF sesi tidak sah, tanpa klaim admin atau layanan autentikasi gagal, THEN THE SYSTEM SHALL menerapkan R3.3 sebelum menampilkan contoh. Status memuat mengikuti R3.4.

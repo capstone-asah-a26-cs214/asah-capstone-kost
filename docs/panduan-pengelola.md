@@ -595,6 +595,8 @@ Halaman ini merangkum satu bulan dalam angka besar dan kalimat pendek, supaya mu
 
 ### Membahas rencana bulan depan
 
+Saat presentasi lokal, ketuk **Lihat demo tindakan** untuk membuka contoh terpisah. Di layar dan cetakan, pastikan tulisan **Data simulasi** terlihat. **Kembali ke data usaha** mengembalikan Anda ke bulan yang dipilih. Tanggal mulai data resmi dan rekap usaha tetap sama. Jika build tidak menyertakan contoh, tautan demo tidak muncul.
+
 Baca **Bahan pertimbangan pemilik** bersama pengelola. Lihat tanggal di atas daftar. Bila data resmi baru dimulai tanggal 15, misalnya, saran memakai kejadian sejak tanggal 15 sampai hari ini atau akhir bulan yang dipilih. Rekap sebulan tetap memuat catatan sebelum tanggal 15. Keadaan kamar mengikuti hari terakhir dalam rentang itu.
 
 Paling banyak ada tiga tindakan, masing-masing dengan angka pendukung.

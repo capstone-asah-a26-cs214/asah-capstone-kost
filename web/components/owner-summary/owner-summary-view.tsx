@@ -5,7 +5,7 @@ import { pageTitleClass, sectionTitleClass } from "@/components/ui/form-styles";
 import { RoomCode } from "@/components/ui/room-code";
 import { formatWibCalendarDate } from "@/lib/business-indicators";
 import { maintenanceCategoryRowText } from "@/lib/maintenance-summary";
-import { ownerActionText, type OwnerActionBrief } from "@/lib/owner-action-brief";
+import { ownerActionText, type OwnerAction, type OwnerActionBrief } from "@/lib/owner-action-brief";
 import {
   OWNER_SUMMARY_INVALID_MONTH_MESSAGE,
   OWNER_SUMMARY_TITLE,
@@ -55,6 +55,16 @@ function BigNumber({ value, label, testId, inlinePrint }: {
   );
 }
 
+export function ActionList({ actions, isCurrent }: { actions: OwnerAction[]; isCurrent: boolean }) {
+  return (
+    <ol className="list-decimal space-y-2 pl-5 marker:font-semibold print:space-y-1">
+      {actions.map((action) => (
+        <li key={action.kind}>{ownerActionText(action, isCurrent)}</li>
+      ))}
+    </ol>
+  );
+}
+
 function ActionBrief({ brief, isCurrent }: { brief: OwnerActionBrief; isCurrent: boolean }) {
   return (
     <section
@@ -75,11 +85,7 @@ function ActionBrief({ brief, isCurrent }: { brief: OwnerActionBrief; isCurrent:
           {brief.actions.length === 0 ? (
             <p>Belum ada tindakan yang dapat disarankan dari catatan periode ini.</p>
           ) : (
-            <ol className="list-decimal space-y-2 pl-5 marker:font-semibold print:space-y-1">
-              {brief.actions.map((action) => (
-                <li key={action.kind}>{ownerActionText(action, isCurrent)}</li>
-              ))}
-            </ol>
+            <ActionList actions={brief.actions} isCurrent={isCurrent} />
           )}
         </>
       ) : (
@@ -91,7 +97,7 @@ function ActionBrief({ brief, isCurrent }: { brief: OwnerActionBrief; isCurrent:
   );
 }
 
-export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
+export function OwnerSummaryView({ summary, hasDemo }: { summary: OwnerSummary; hasDemo?: boolean }) {
   const { month, rooms, movements, longestVacant, traffic, chat, maintenance } = summary;
   const referenceText = month.isCurrent
     ? `saat ini (${formatWibCalendarDate(month.referenceDay)})`
@@ -143,6 +149,11 @@ export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
         {month.next && (
           <Link href={summaryMonthHref(month.next)} prefetch={false} className={NAV_LINK_CLASS}>
             Bulan berikutnya →
+          </Link>
+        )}
+        {hasDemo && (
+          <Link href={summaryMonthHref(month.month) + "&demo=1"} prefetch={false} className={NAV_LINK_CLASS}>
+            Lihat demo tindakan
           </Link>
         )}
         <PrintButton label={OWNER_SUMMARY_PRINT_LABEL} />
