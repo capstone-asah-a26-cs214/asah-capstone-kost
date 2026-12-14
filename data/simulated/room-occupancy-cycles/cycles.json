@@ -1,0 +1,329 @@
+{
+  "seed": 42,
+  "rooms": [
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-01",
+      "observed": 365,
+      "available": 36,
+      "unconfirmed": 4,
+      "cycles": 4,
+      "median_days": 6.5,
+      "ongoing": 0,
+      "review_days": [
+        "2025-01-15"
+      ],
+      "reports": 4,
+      "repeated": {
+        "water": 4
+      }
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-02",
+      "observed": 365,
+      "available": 13,
+      "unconfirmed": 0,
+      "cycles": 3,
+      "median_days": 3,
+      "ongoing": 0,
+      "review_days": [],
+      "reports": 7,
+      "repeated": {
+        "water": 5
+      }
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-03",
+      "observed": 365,
+      "available": 55,
+      "unconfirmed": 0,
+      "cycles": 3,
+      "median_days": 18,
+      "ongoing": 0,
+      "review_days": [],
+      "reports": 8,
+      "repeated": {
+        "furniture": 2,
+        "internet": 2,
+        "water": 4
+      }
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-04",
+      "observed": 365,
+      "available": 57,
+      "unconfirmed": 0,
+      "cycles": 3,
+      "median_days": 23,
+      "ongoing": 0,
+      "review_days": [
+        "2025-01-15"
+      ],
+      "reports": 3,
+      "repeated": {}
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-05",
+      "observed": 365,
+      "available": 34,
+      "unconfirmed": 4,
+      "cycles": 3,
+      "median_days": 5,
+      "ongoing": 0,
+      "review_days": [],
+      "reports": 4,
+      "repeated": {
+        "furniture": 2
+      }
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-06",
+      "observed": 365,
+      "available": 58,
+      "unconfirmed": 0,
+      "cycles": 3,
+      "median_days": 20,
+      "ongoing": 0,
+      "review_days": [],
+      "reports": 3,
+      "repeated": {}
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-07",
+      "observed": 365,
+      "available": 48,
+      "unconfirmed": 0,
+      "cycles": 2,
+      "median_days": 24.0,
+      "ongoing": 0,
+      "review_days": [
+        "2025-01-15"
+      ],
+      "reports": 3,
+      "repeated": {}
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-08",
+      "observed": 365,
+      "available": 29,
+      "unconfirmed": 0,
+      "cycles": 2,
+      "median_days": 14.5,
+      "ongoing": 0,
+      "review_days": [],
+      "reports": 7,
+      "repeated": {
+        "internet": 2,
+        "water": 2
+      }
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-09",
+      "observed": 365,
+      "available": 37,
+      "unconfirmed": 4,
+      "cycles": 3,
+      "median_days": 3,
+      "ongoing": 7,
+      "review_days": [],
+      "reports": 6,
+      "repeated": {
+        "electricity": 2
+      }
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-10",
+      "observed": 365,
+      "available": 34,
+      "unconfirmed": 0,
+      "cycles": 3,
+      "median_days": 13,
+      "ongoing": 0,
+      "review_days": [
+        "2025-01-15"
+      ],
+      "reports": 2,
+      "repeated": {}
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-11",
+      "observed": 365,
+      "available": 65,
+      "unconfirmed": 0,
+      "cycles": 3,
+      "median_days": 22,
+      "ongoing": 0,
+      "review_days": [],
+      "reports": 5,
+      "repeated": {
+        "water": 4
+      }
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-12",
+      "observed": 365,
+      "available": 26,
+      "unconfirmed": 0,
+      "cycles": 2,
+      "median_days": 9.5,
+      "ongoing": 7,
+      "review_days": [],
+      "reports": 1,
+      "repeated": {}
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-13",
+      "observed": 365,
+      "available": 36,
+      "unconfirmed": 4,
+      "cycles": 2,
+      "median_days": 17.5,
+      "ongoing": 1,
+      "review_days": [
+        "2025-01-15"
+      ],
+      "reports": 0,
+      "repeated": {}
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-14",
+      "observed": 365,
+      "available": 42,
+      "unconfirmed": 0,
+      "cycles": 3,
+      "median_days": 13,
+      "ongoing": 0,
+      "review_days": [],
+      "reports": 3,
+      "repeated": {
+        "electricity": 2
+      }
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-15",
+      "observed": 365,
+      "available": 36,
+      "unconfirmed": 0,
+      "cycles": 2,
+      "median_days": 18.0,
+      "ongoing": 0,
+      "review_days": [],
+      "reports": 5,
+      "repeated": {
+        "internet": 3
+      }
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-16",
+      "observed": 365,
+      "available": 28,
+      "unconfirmed": 0,
+      "cycles": 2,
+      "median_days": 5.0,
+      "ongoing": 18,
+      "review_days": [
+        "2025-01-15"
+      ],
+      "reports": 4,
+      "repeated": {
+        "electricity": 2,
+        "internet": 2
+      }
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-17",
+      "observed": 365,
+      "available": 42,
+      "unconfirmed": 4,
+      "cycles": 2,
+      "median_days": 21.0,
+      "ongoing": 0,
+      "review_days": [],
+      "reports": 1,
+      "repeated": {}
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-18",
+      "observed": 365,
+      "available": 21,
+      "unconfirmed": 0,
+      "cycles": 2,
+      "median_days": 10.5,
+      "ongoing": 0,
+      "review_days": [],
+      "reports": 8,
+      "repeated": {
+        "electricity": 2,
+        "furniture": 2,
+        "water": 3
+      }
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-19",
+      "observed": 365,
+      "available": 39,
+      "unconfirmed": 0,
+      "cycles": 3,
+      "median_days": 5,
+      "ongoing": 3,
+      "review_days": [
+        "2025-01-15"
+      ],
+      "reports": 2,
+      "repeated": {}
+    },
+    {
+      "is_simulated": true,
+      "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+      "room_code": "SIM-20",
+      "observed": 365,
+      "available": 53,
+      "unconfirmed": 0,
+      "cycles": 3,
+      "median_days": 20,
+      "ongoing": 0,
+      "review_days": [],
+      "reports": 4,
+      "repeated": {}
+    }
+  ],
+  "is_simulated": true,
+  "label": "SIMULASI — bukan data usaha Kost Umik Susi"
+}

@@ -142,6 +142,9 @@ test.describe("access control and resilience (R4)", () => {
       maxRedirects: 0,
     });
     expect(fsCsv.status()).toBe(503);
+    await page.goto(firestoreDownBase + "/pengelola/indikator?siklus=1");
+    await expect(alert).toContainText("Siklus kamar belum bisa dimuat");
+    await expect(alert.getByRole("link", { name: "Muat ulang" })).toHaveAttribute("href", "/pengelola/indikator?siklus=1");
     await page.goto(firestoreDownBase + "/pengelola/indikator?demo=1");
     await expect(page.getByTestId("demo-sheet").getByRole("table")).toHaveCount(4);
     await page.goto(firestoreDownBase + "/pengelola/profil-kost");
@@ -278,6 +281,58 @@ test.describe("Fitur 1 & 3 — /pengelola/indikator, GET filters, empty state, a
     });
     expect(invalidCsv.status()).toBe(422);
   });
+});
+
+test("shows only observed closed days and repeated maintenance per room with independent coverage", async ({
+  page, context, request,
+}) => {
+  const url = "/pengelola/indikator?siklus=1";
+  expect((await request.get(url, { maxRedirects: 0 })).status()).toBe(307);
+  await signInAsManager(context);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(url);
+  await expect(page.getByText(/Belum ada kamar aktif terverifikasi/)).toBeVisible();
+  const day = (offset: number) => addWibDaysTo(wibToday(), offset);
+  const at = (offset: number, hour = "01") => Timestamp.fromDate(new Date(`${day(offset)}T${hour}:00:00Z`));
+  const code = "E2E-SIKLUS-01";
+  await seedRoom(code, { status: "occupied", createdAt: at(-12), statusUpdatedAt: at(-2) });
+  await seedRoom("SEMU", { dataSource: "simulated" });
+  for (const [offset, hour, from, to] of [
+    [-10, "01", "occupied", "occupied"], [-8, "01", "occupied", "available"],
+    [-8, "03", "available", "occupied"], [-5, "01", "occupied", "available"], [-2, "01", "available", "occupied"],
+  ] as const) {
+    await db().collection("roomStatusEvents").add({
+      roomCode: code, kind: "status", from, to, at: at(offset, hour), isSimulated: false,
+    });
+  }
+  for (const offset of [-6, -4, 0]) {
+    await db().collection("maintenanceLogs").add({
+      location: code, category: "water", note: "CATATAN-UJI", status: "reported", reportedDay: day(offset),
+    });
+  }
+  await page.goto("/pengelola/indikator?siklus=tidak");
+  await page.getByRole("link", { name: "Siklus dan perawatan per kamar" }).click();
+  const card = page.getByTestId("cycle-room");
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText(code);
+  await expect(card).toContainText("Air (2)");
+  await expect(card).not.toContainText("CATATAN-UJI");
+  await expect(card.getByText("Siklus selesai").locator("..").locator("dd")).toHaveText("1");
+  await expect(card.getByText("Median hari kosong").locator("..").locator("dd")).toHaveText("3");
+  await expect(page.getByTestId("cycle-review")).toContainText(formatWibCalendarDate(day(-8)));
+  await expect(page.getByText(/Masa uji coba/)).toBeVisible();
+  await expectFitsPhoneWidth(page);
+  await expectTouchTargets(page);
+  await db().doc("siteSettings/kostProfile").set({ gender: "putri", officialDataFrom: day(-4) });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload();
+  await expect(page.getByText(/Periode resmi/)).toBeVisible();
+  await expect(card).toContainText("4 hari tercatat");
+  await expect(card).toContainText("Belum ada siklus");
+  await expect(card).not.toContainText("Air (2)");
+  await expect(page.getByTestId("cycle-review")).toHaveCount(0);
+  await page.getByRole("link", { name: "Kembali ke indikator" }).click();
+  await expect(page.getByTestId("occupancy-table")).toBeVisible();
 });
 
 test.describe("channel comparison without ML (promotion-channel-insights R1–R3)", () => {

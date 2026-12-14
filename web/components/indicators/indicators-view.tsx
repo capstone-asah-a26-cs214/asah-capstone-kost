@@ -41,6 +41,7 @@ import {
   type TrafficSummary,
   type UnansweredTopicRow,
 } from "@/lib/business-indicators";
+import { CYCLES_URL } from "@/lib/occupancy-cycles";
 import type { ChannelInsights } from "@/lib/promotion-channel-insights";
 import { AC_FILTER_VALUES, HOUSE_FILTER_VALUES } from "@/lib/room-filter";
 import { acLabel, formatClickPeriod, HOUSE_LABELS } from "@/lib/room-format";
@@ -171,6 +172,9 @@ export function IndicatorsView({ filter, occupancy, traffic, channels, hasChanne
         <h2 id="occupancy-title" className={sectionTitleClass}>
           {INDICATOR_OCCUPANCY_TITLE}
         </h2>
+        <Link href={CYCLES_URL} prefetch={false} className={OUTLINE_LINK_CLASS}>
+          Siklus dan perawatan per kamar
+        </Link>
 
         {!occupancy.hasRealVerifiedRooms ? (
           <div

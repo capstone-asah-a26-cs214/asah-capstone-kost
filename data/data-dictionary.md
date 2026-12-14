@@ -105,6 +105,14 @@ Jalankan dari `ml` dengan `python -m pipelines.market_analysis.price_context --o
 - `pairs.csv` berisi 180 baris. `case_id` adalah kode kasus, `topic` topik, `source_fact` fakta JSON buatan, `source_changed` penanda fakta lebih baru dari jawaban, `answer` klaim, `expected_label` kelas acuan, `paraphrase_group` grup kalimat, `split` pengembangan atau uji. Semua bertanda `is_simulated` dan `label`.
 - `metrics.json` menyimpan hasil per bagian termasuk jumlah, cakupan dan ID kesalahan. `first-run.json` mengarsipkan evaluasi awal sebelum penanganan ajakan klarifikasi, tanpa ditimpa saat dijalankan ulang. Lihat [laporan simulasi](../docs/analysis/chat-answer-grounding-audit.md).
 
+## `data/simulated/room-occupancy-cycles/`
+
+**SIMULASI — bukan data usaha Kost Umik Susi.** Buatan proyek pada 14 Desember 2026, tanpa unduhan, lisensi pihak ketiga, kontrak atau identitas penghuni. Dari `ml`, jalankan `python -m pipelines.occupancy_cycles` dengan seed 42.
+
+- `daily.csv` memuat 20 kode fiktif × 365 hari 2025. `room_code`, `date`, `status` akhir hari, `has_ac`, `house` dan `same_day_changes` (jumlah perubahan status hari itu). Durasi teoritis 30–180 hari terisi dan 1–30 hari kosong dengan koreksi serta beberapa hari belum terkonfirmasi.
+- `maintenance.csv` memuat 80 perawatan buatan menurut `room_code`, `category`, `reported_day`, `done_day` bila selesai dan `status`. Dua belas laporan air dipusatkan pada tiga kode untuk menunjukkan pengulangan.
+- `cycles.json` berisi hitungan dan median harian per kode untuk uji silang dengan web. Nilai median kosong berarti tidak ada siklus yang selesai. `is_simulated` dan `label` menandai setiap baris sumber dan ringkasan. [Laporan simulasi](../docs/analysis/room-occupancy-cycles.md).
+
 ## `data/simulated/sample-room.json`
 
 | Hal | Isi |

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { IndicatorsView } from "@/components/indicators/indicators-view";
+import { OccupancyCycles } from "@/components/indicators/occupancy-cycles";
 import { ChannelComparisonView } from "@/components/indicators/promotion-channel-insights";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { DemoSheet } from "@/components/panel/demo-sheet";
@@ -73,6 +74,7 @@ async function IndicatorsSection({
       </DemoSheet>
     );
   }
+  if (params?.siklus === "1") return <OccupancyCycles />;
   const now = new Date();
 
   let rooms: Awaited<ReturnType<typeof listAdminRooms>>;
