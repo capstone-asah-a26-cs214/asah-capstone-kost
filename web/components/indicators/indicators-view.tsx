@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PromotionChannelInsights } from "@/components/indicators/promotion-channel-insights";
 import { ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
 import { buttonClass } from "@/components/ui/button-class";
 import { fieldLabelClass, pageTitleClass, sectionTitleClass, textFieldClass } from "@/components/ui/form-styles";
@@ -40,6 +41,7 @@ import {
   type TrafficSummary,
   type UnansweredTopicRow,
 } from "@/lib/business-indicators";
+import type { ChannelInsights } from "@/lib/promotion-channel-insights";
 import { AC_FILTER_VALUES, HOUSE_FILTER_VALUES } from "@/lib/room-filter";
 import { acLabel, formatClickPeriod, HOUSE_LABELS } from "@/lib/room-format";
 
@@ -53,11 +55,12 @@ type Props = {
   filter: IndicatorFilter;
   occupancy: OccupancyIndicators;
   traffic: TrafficSummary;
+  channels?: ChannelInsights;
   chat?: ChatActivitySummary;
   unanswered?: UnansweredTopicRow[];
 };
 
-export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }: Props) {
+export function IndicatorsView({ filter, occupancy, traffic, channels, chat, unanswered }: Props) {
   const unansweredRows = unanswered ?? [];
   const filterKey = indicatorFilterQuery(filter);
   const nonDefault = hasNonDefaultIndicatorFilter(filter);
@@ -72,7 +75,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
           {INDICATOR_PAGE_TITLE}
         </h1>
         <p className="text-sm text-ink-2">
-          Ringkasan keterisian kamar asli terverifikasi, sumber promosi 30 hari terakhir, dan ekspor CSV.
+          Keterisian kamar asli terverifikasi, rekap 30 hari, perbandingan saluran promosi, dan ekspor CSV.
         </p>
       </header>
 
@@ -372,6 +375,8 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
           {INDICATOR_TRAFFIC_DISCLAIMER}
         </p>
       </section>
+
+      {channels && <PromotionChannelInsights insights={channels} retryHref={INDICATOR_ROUTES.page + filterKey} />}
 
       {/* Aktivitas chatbot (30 hari terakhir, spec 11 R7.5) */}
       <section aria-labelledby="chatbot-indicators-title" className="space-y-4">

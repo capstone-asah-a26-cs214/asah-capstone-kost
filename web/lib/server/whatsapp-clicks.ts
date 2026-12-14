@@ -153,9 +153,13 @@ function toClickDaySourceRecord(
 export async function listWhatsappClickDaysWindow(
   now: Date = new Date(),
 ): Promise<ClickDaySourceRecord[]> {
-  const window = dayWindow(now);
+  return listWhatsappClickDaysForDates(dayWindow(now).days);
+}
+
+export async function listWhatsappClickDaysForDates(days: readonly string[]): Promise<ClickDaySourceRecord[]> {
+  if (days.length === 0) return [];
   const collection = getDb().collection(WHATSAPP_CLICK_DAYS_COLLECTION);
-  const refs = window.days.map((day) => collection.doc(day));
+  const refs = days.map((day) => collection.doc(day));
   const snapshots = await firestoreRead(() => getDb().getAll(...refs));
   const records: ClickDaySourceRecord[] = [];
   for (const snapshot of snapshots) {

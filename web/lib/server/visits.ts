@@ -95,8 +95,13 @@ export async function listVisitDaysWindow(
   now: Date = new Date(),
 ): Promise<{ window: DayWindow; records: VisitDayRecord[] }> {
   const window = dayWindow(now);
+  return { window, records: await listVisitDaysForDates(window.days) };
+}
+
+export async function listVisitDaysForDates(days: readonly string[]): Promise<VisitDayRecord[]> {
+  if (days.length === 0) return [];
   const collection = getDb().collection(VISIT_DAYS_COLLECTION);
-  const refs = window.days.map((day) => collection.doc(day));
+  const refs = days.map((day) => collection.doc(day));
   const snapshots = await firestoreRead(() => getDb().getAll(...refs));
   const records: VisitDayRecord[] = [];
   for (const snapshot of snapshots) {
@@ -104,7 +109,7 @@ export async function listVisitDaysWindow(
     const record = toVisitDayRecord(snapshot.id, snapshot.data());
     if (record) records.push(record);
   }
-  return { window, records };
+  return records;
 }
 
 // Reads every visitDays document for CSV daily export, sorted ascending by date.

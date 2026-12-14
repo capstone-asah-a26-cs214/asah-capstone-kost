@@ -14,15 +14,14 @@ import {
 import type { RawSearchParams } from "@/lib/room-filter";
 import { listChatEventsWindow } from "@/lib/server/chat-events";
 import { AppError } from "@/lib/server/errors";
+import { readIndicatorTraffic } from "@/lib/server/indicator-traffic";
 import { listRoomStatusEvents } from "@/lib/server/room-status-events";
 import { listAdminRooms } from "@/lib/server/rooms";
-import { listVisitDaysWindow } from "@/lib/server/visits";
-import { listWhatsappClickDaysWindow } from "@/lib/server/whatsapp-clicks";
 
 // /pengelola/indikator (spec business-indicators R1, R2.7, R3, R4, R5).
 // Admin-only page checked via AdminGate inside Suspense. Reads rooms,
-// roomStatusEvents, and 30-day visit/click windows directly on every request
-// without caching and without calling kost-ml.
+// roomStatusEvents, traffic, the official start and chat metadata on every
+// request without caching and without calling kost-ml.
 
 const LOADING_TEXT = "Memuat indikator usaha…";
 const FAILED_TITLE = "Indikator usaha belum bisa dimuat";
@@ -59,15 +58,13 @@ async function IndicatorsSection({
 
   let rooms: Awaited<ReturnType<typeof listAdminRooms>>;
   let events: Awaited<ReturnType<typeof listRoomStatusEvents>>;
-  let visitWindow: Awaited<ReturnType<typeof listVisitDaysWindow>>;
-  let clickDays: Awaited<ReturnType<typeof listWhatsappClickDaysWindow>>;
+  let trafficData: Awaited<ReturnType<typeof readIndicatorTraffic>>;
   let chatWindow: Awaited<ReturnType<typeof listChatEventsWindow>>;
   try {
-    [rooms, events, visitWindow, clickDays, chatWindow] = await Promise.all([
+    [rooms, events, trafficData, chatWindow] = await Promise.all([
       listAdminRooms(),
       listRoomStatusEvents(),
-      listVisitDaysWindow(now),
-      listWhatsappClickDaysWindow(now),
+      readIndicatorTraffic(now),
       listChatEventsWindow(now),
     ]);
   } catch (error) {
@@ -84,6 +81,7 @@ async function IndicatorsSection({
   }
 
   const occupancy = computeOccupancyIndicators(rooms, events, filter, now);
+  const { visitWindow, clickDays, channels } = trafficData;
   const traffic = summarizeTrafficWindow(visitWindow.records, clickDays, {
     start: visitWindow.window.start,
     end: visitWindow.window.end,
@@ -100,6 +98,7 @@ async function IndicatorsSection({
       filter={filter}
       occupancy={occupancy}
       traffic={traffic}
+      channels={channels}
       chat={chat}
       unanswered={summarizeUnansweredTopics(chatWindow.records)}
     />

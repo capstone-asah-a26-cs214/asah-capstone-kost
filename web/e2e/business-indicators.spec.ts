@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
 import { Timestamp } from "firebase-admin/firestore";
+import { addWibDaysTo, formatWibCalendarDate } from "@/lib/business-indicators";
 import { CSV_DAILY_FILTER_ROW_SOURCE, CSV_DAILY_HEADER, CSV_STATUS_HEADER } from "@/lib/indicators-csv";
 import { accountWithSession, setSessionCookie } from "./auth-helpers";
 import { AUTH_DOWN_SERVER, FIRESTORE_DOWN_SERVER, SERVERS, serverUrl } from "./env";
@@ -122,6 +123,7 @@ test.describe("access control and resilience (R4)", () => {
       "/pengelola/indikator?rumah=depan",
     );
     await expect(page.getByTestId("occupancy-empty")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Perbandingan saluran promosi" })).toHaveCount(0);
 
     const fsCsv = await request.get(`${firestoreDownBase}/pengelola/indikator/unduh?jenis=status`, {
       headers: { cookie: `__session=${account.sessionCookie}` },
@@ -259,6 +261,80 @@ test.describe("Fitur 1 & 3 — /pengelola/indikator, GET filters, empty state, a
     });
     expect(invalidCsv.status()).toBe(422);
   });
+});
+
+test.describe("channel comparison without ML (promotion-channel-insights R1–R3)", () => {
+  for (const width of [360, 1280]) {
+    test(`holds the comparison until 56 days and keeps the 30-day recap and CSV at ${width}px`, async ({
+      page, context, request,
+    }) => {
+      const account = await signInAsManager(context);
+      const today = wibToday();
+      const day = (offset: number) => addWibDaysTo(today, offset);
+      const profile = db().doc("siteSettings/kostProfile");
+      await page.setViewportSize({ width, height: 800 });
+      const href = "/pengelola/indikator";
+      await page.goto(href);
+      const comparison = page.getByRole("region", { name: "Perbandingan saluran promosi" });
+      const link = comparison.getByRole("link", { name: "Buka profil kost" });
+      await expect(link).toHaveAttribute("href", "/pengelola/profil-kost");
+      await page.keyboard.press("Tab");
+      await link.focus();
+      await expect(link).toBeFocused();
+      expect(await link.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
+      await expectTouchTargets(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+      await profile.set({ gender: "putra", officialDataFrom: day(-55) });
+      await page.reload();
+      await expect(comparison).toContainText("56 hari resmi");
+      await expect(comparison).toContainText(formatWibCalendarDate(day(1)));
+      await expect(comparison.getByRole("table")).toHaveCount(0);
+      await profile.update({ officialDataFrom: day(-56) });
+      await page.reload();
+      await expect(comparison).toContainText("Belum ada aktivitas tercatat");
+      await expect(comparison.getByRole("table")).toHaveCount(4);
+
+      for (const [offset, count] of [[-57, 111], [-56, 2], [-29, 3], [-28, 1], [-1, 1], [0, 90]]) {
+        await db().doc("visitDays/" + day(offset)).set({ sources: { bagikan: count }, pages: { katalog: count } });
+      }
+      await db().doc("whatsappClickDays/" + day(-1)).set({ bySource: { bagikan: 3, langsung: 2 } });
+      await db().doc("whatsappClickDays/" + today).set({ bySource: { bagikan: 20 } });
+      const response = await page.reload();
+      expect(response?.headers()["cache-control"]).toContain("no-store");
+      await expect(comparison.getByRole("table")).toHaveCount(4);
+      await expect(comparison).toContainText("Jika poster sudah dipasang");
+      const share = comparison.getByRole("table", { name: "Teks bagikan" });
+      await expect(share.getByRole("row").nth(1).getByRole("cell")).toHaveText(["5", "2"]);
+      await expect(share.getByRole("row").nth(2).getByRole("cell")).toHaveText(["0", "3"]);
+      await expect(share.getByRole("row").nth(3).getByRole("cell")).toHaveText(["0%", "150%"]);
+      await expect(share.getByRole("row").nth(4).getByRole("cell")).toHaveText(["2", "2"]);
+      await expect(comparison).toContainText("Kunjungan berkurang 3. Klik WhatsApp bertambah 3.");
+      const direct = comparison.getByRole("table", { name: "Langsung" });
+      await expect(direct.getByRole("row").nth(3).getByRole("cell")).toHaveText(["—", "—"]);
+      const recap = page.locator('[data-testid="traffic-source-row"][data-source="bagikan"]');
+      await expect(recap.getByTestId("source-visits")).toHaveText("95");
+      await expect(recap.getByTestId("source-clicks")).toHaveText("23");
+      await expectTouchTargets(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await comparison.evaluate((root) =>
+        [...root.querySelectorAll("table, th, td")].every((cell) => cell.scrollWidth <= cell.clientWidth + 1),
+      )).toBe(true);
+      await comparison.screenshot({ path: test.info().outputPath("channel-comparison.png") });
+      const original = await comparison.innerText();
+      for (const query of ["?rumah=depan&ac=ya&periode=1-bulan", "?rumah=z&ac=invalid&periode=bad"]) {
+        await page.goto(href + query);
+        await expect(comparison).toHaveText(original, { useInnerText: true });
+      }
+      const csv = await request.get(href + "/unduh?jenis=harian", {
+        headers: { cookie: `__session=${account.sessionCookie}`, "sec-fetch-site": "same-origin" },
+      });
+      const body = await csv.text();
+      expect(body.split("\n")[0]).toBe(CSV_DAILY_HEADER);
+      expect(body).toContain(day(-57) + ",bagikan,111,0,,ya");
+      expect(body).toContain(today + ",bagikan,90,20,,tidak");
+    });
+  }
 });
 
 test.describe("Fitur 2 — promotion source attribution through WhatsApp click & manager exclusion", () => {
