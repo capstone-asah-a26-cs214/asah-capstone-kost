@@ -39,10 +39,8 @@ describe("RoomFilterForm (R2.1–R2.3, R3.3, F6, RP9; public-figma-v4 R7)", () =
     expect(html).toMatch(/<form\b[^>]*\baction="\/"/);
     expect(html).toMatch(/<form\b[^>]*\bmethod="get"/);
     expect(html).toContain(`aria-label="${FILTER_FORM_TITLE}"`);
-    // public-figma-v4 Task 21 (owner, 11 December 2026): the hidden title is an
-    // h2, so no heading level is skipped after the banner H1 (Lighthouse
-    // heading-order).
-    expect(html).toContain(`<h2 class="sr-only">${FILTER_FORM_TITLE}</h2>`);
+    // v5 shows the heading on desktop and the native summary on phones.
+    expect(html).toMatch(/<h2 class="hidden [^"]*md:block">Pilih saringan<\/h2>/);
     expect(html).not.toMatch(/<h3\b/);
     expect(html).not.toContain('type="radio"');
     for (const [name, id, label, values] of [
@@ -74,7 +72,7 @@ describe("RoomFilterForm (R2.1–R2.3, R3.3, F6, RP9; public-figma-v4 R7)", () =
   // summary, Reset link, removable GET chips; <details> starts closed.
   it("pre-selects active filter values, shows count on summary, Reset link, and removable GET chips when active", () => {
     const html = renderForm(parseRoomFilter({ ac: "ya", kmd: "1", rumah: "belakang", tersedia: "1" }));
-    expect(html).toContain("Cari kamar · 4");
+    expect(html).toContain("Pilih saringan · 4");
     expect(html).not.toMatch(/<details[^>]*\bopen=""/);
     expect(selectedValue(html, "ac")).toBe("ya");
     expect(selectedValue(html, "rumah")).toBe("belakang");

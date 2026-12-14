@@ -1202,7 +1202,7 @@ test.describe("widths 768, 1024, and 1920 (public-figma-v4 Task 16)", () => {
       expect(Math.round(location.y - (mostAsked.y + mostAsked.height))).toBe(64);
 
       // The search card lies 56 px over the bottom edge of the banner.
-      const search = await box(page, '[data-testid="room-filter-form"]');
+      const search = await box(page, '[data-testid="catalog-search-card"]');
       expect(Math.round(hero.y + hero.height - search.y)).toBe(56);
 
       await noSidewaysScroll(page, size.width, `${size.width}`);
@@ -1578,7 +1578,7 @@ test.describe("heading order and translate='no' (public-figma-v4 Task 21)", () =
         }
       }
       await page.goto("/");
-      await expect(page.getByRole("heading", { level: 2, name: "Cari kamar", exact: true })).toHaveCount(1);
+      await expect(page.getByRole("heading", { level: 2, name: "Cari dengan kalimat", exact: true })).toHaveCount(1);
     });
   }
 

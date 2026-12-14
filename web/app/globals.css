@@ -177,6 +177,30 @@ html:has([data-panel-save-bar]) {
   }
 }
 
+/* Keep the closed chat launcher clear of both search forms. At 1440 px
+   the labelled launcher already fits beside the card. */
+@media (width < 90rem) {
+  body:has(#catalog-search-card[data-in-view]) [data-chat-launcher][aria-expanded="false"] {
+    right: 4px;
+    width: 44px;
+    height: 44px;
+    padding-inline: 0;
+
+    & > span {
+      display: none;
+    }
+
+    @media (width >= 48rem) {
+      width: 56px;
+      height: 56px;
+    }
+
+    @media (width >= 64rem) {
+      right: 24px;
+    }
+  }
+}
+
 /* public-figma-v4 R2.6 (Q11): the house route line and its scroll motion of
    public-redesign R10 are gone with the house routes. The public pages have
    no scroll motion; the only motion left is the loading dots of the chat

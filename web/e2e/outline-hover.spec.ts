@@ -118,7 +118,7 @@ test("the photo picker stays grey under the pointer while it is disabled (K20, T
   }
 });
 
-test("every outlined button of the public pages has strong blue text under the pointer, and the blue 'Cari kamar' keeps white text (K20, T13-4)", async ({
+test("every outlined button of the public pages has strong blue text under the pointer, and the blue 'Cari' keeps white text (K20, T13-4)", async ({
   browser,
   baseURL,
 }) => {
@@ -137,11 +137,12 @@ test("every outlined button of the public pages has strong blue text under the p
         const labels = await checkOutlined(page);
         expect(labels.length, `${path} at ${width} px`).toBeGreaterThan(0);
         if (path !== "/") continue;
+        expect(labels).toContain("Cari kamar");
         if (width === 768) {
-          expect(labels).toContain("Cari kamar");
+          expect(labels).toContain("Cari");
           continue;
         }
-        const submit = page.getByTestId("room-filter-form").getByRole("button", { name: "Cari kamar" });
+        const submit = page.getByRole("button", { name: "Cari", exact: true });
         const colours = () => submit.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
         expect(await colours()).toEqual([WHITE, PRIMARY]);
         await submit.hover();

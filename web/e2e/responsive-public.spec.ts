@@ -183,7 +183,7 @@ async function countFirstRowColumns(page: Page): Promise<number> {
 // list, no taller than two rows of controls": the "Cari kamar" card lies on
 // the bottom edge of the banner, inset from its sides, above the list.
 async function expectFilterBarAboveList(page: Page): Promise<void> {
-  const filterBox = await page.getByTestId("room-filter-form").boundingBox();
+  const filterBox = await page.getByTestId("catalog-search-card").boundingBox();
   const heroBox = await page.getByTestId("hero-banner").boundingBox();
   const listBox = await page.getByTestId("room-list").boundingBox();
   expect(filterBox && heroBox && listBox).toBeTruthy();

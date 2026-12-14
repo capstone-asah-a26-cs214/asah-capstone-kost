@@ -206,7 +206,7 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
 
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 1 dari 4 kamar.");
-    await expect(page.getByTestId("mobile-filter-toggle")).toContainText("Cari kamar · 4");
+    await expect(page.getByTestId("mobile-filter-toggle")).toContainText("Pilih saringan · 4");
     await expect(page.getByTestId("active-filter-chips")).toBeVisible();
     await expect(page.getByTestId("filter-chip-ac")).toBeVisible();
 
@@ -353,7 +353,7 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
         await expect(form.locator('select[name="kmd"] option[value="1"]'), label).toHaveAttribute("selected", "");
         await expect(form.locator('input[name="tersedia"]'), label).toHaveAttribute("checked", "");
         await expect(form.locator('a[href="/"]'), label).toHaveCount(1);
-        await expect(page.getByTestId("mobile-filter-toggle"), label).toContainText("Cari kamar · 4");
+        await expect(page.getByTestId("mobile-filter-toggle"), label).toContainText("Pilih saringan · 4");
         await expect(page.getByTestId("filter-chip-ac"), label).toHaveCount(1);
 
         expect(

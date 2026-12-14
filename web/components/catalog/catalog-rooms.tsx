@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { connection } from "next/server";
 import { ChevronRightIcon, ClockIcon, MessageIcon } from "@/components/ui/icons";
 import { roomsInfoCountText, sortCatalogRooms } from "@/lib/catalog";
@@ -22,6 +23,7 @@ import { LoadingLine, PageStateCard } from "./page-state-card";
 import { publicButtonClass } from "./public-button";
 import { EAGER_CARD_COUNT, RoomCard } from "./room-card";
 import { CLEAR_FILTER_LABEL, RoomFilterForm } from "./room-filter-form";
+import emptySearchIcon from "./search-empty.svg";
 import { STATUS_GRID_ANCHOR, StatusGrid } from "./status-grid";
 import { VisitTracker } from "./visit-tracker";
 
@@ -101,7 +103,7 @@ export function CatalogLoading() {
   );
 }
 
-const RESET_LINK_CLASS = publicButtonClass({ variant: "outline", size: "md" });
+const RESET_LINK_CLASS = publicButtonClass({ variant: "soft", size: "md" });
 
 export async function CatalogRooms({
   searchParams,
@@ -170,11 +172,14 @@ export async function CatalogRooms({
   return (
     <div className="contents">
       <VisitTracker page="katalog" filters={visitFilters} />
-      <RoomFilterForm
-        filter={filter}
-        className="relative z-10 mx-3 -mt-14 md:col-span-2 md:mx-5 md:-mt-16 lg:col-span-12 lg:mx-8 lg:-mt-[120px]"
-      />
-      <CatalogSearch />
+      <div
+        id="catalog-search-card"
+        data-testid="catalog-search-card"
+        className="relative z-10 mx-3 -mt-14 min-w-0 space-y-4 rounded-[20px] border border-card-line bg-surface p-4 shadow-card md:col-span-2 md:mx-5 md:-mt-16 lg:col-span-12 lg:mx-8 lg:-mt-[120px] lg:p-6"
+      >
+        <CatalogSearch />
+        <RoomFilterForm filter={filter} />
+      </div>
       {/* Compact single-line bar for the whole page; each card keeps its own label (R1.12, R6.1). */}
       {hasSimulated && (
         <p
@@ -228,9 +233,13 @@ export async function CatalogRooms({
         {active && shown.length === 0 ? (
           <div
             data-testid="filter-empty"
-            className="space-y-3 rounded-2xl border border-card-line bg-surface p-5 text-ink"
+            className="space-y-2 rounded-2xl border border-card-line bg-surface p-5 text-ink"
           >
-            <p className="max-w-[70ch] text-sm font-bold">{FILTER_EMPTY_TEXT}</p>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-soft">
+              <Image src={emptySearchIcon} width={18} height={18} unoptimized alt="" />
+            </span>
+            <p className="text-[15px] leading-[22px] font-semibold">{FILTER_EMPTY_TEXT}</p>
+            <p className="text-[13px] leading-5 text-ink-2">Coba hapus salah satu saringan atau lihat semua kamar.</p>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */}
             <a href="/" className={RESET_LINK_CLASS}>
               {CLEAR_FILTER_LABEL}

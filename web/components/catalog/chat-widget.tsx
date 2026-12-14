@@ -604,6 +604,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
           aria-label={isOpen ? CHAT_CLOSE_ARIA_LABEL : CHAT_LAUNCHER_ARIA_LABEL}
           aria-expanded={isOpen}
           aria-controls={panelId}
+          data-chat-launcher=""
           data-testid="chat-widget-toggle"
           style={launcherStyle}
           className={`fixed right-4 bottom-4 z-40 inline-flex h-14 w-14 items-center justify-center gap-2 rounded-full border-[1.5px] shadow-card transition-colors lg:right-6 lg:bottom-6 ${

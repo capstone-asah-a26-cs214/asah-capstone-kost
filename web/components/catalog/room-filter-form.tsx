@@ -25,27 +25,22 @@ import { publicButtonClass } from "./public-button";
 // edge, and one checkbox `tersedia`. There is no room-type select and no
 // Semua/Tersedia/AC/Non-AC chip row (K4, R7.6). An empty or unknown value is
 // still ignored by parseRoomFilter (R7.4). On a phone the card folds into
-// <details>, open by default while no filter is active (FV4, R7.8); its
-// button is outlined there and at 768 px (Figma 73:620, no filled button on
-// the first tablet screen), and blue from 1024 px, where it is the one filled
-// button of the first screen (design.md 5 and 9.5 (g)). Active filters are soft chips
-// (primary-soft, primary-strong text, 44 px), not blue fills, so the bottom
-// bar keeps the only filled button of a phone screen (owner, 11 Dec 2026).
+// <details>, open by default while no filter is active. In v5 the sentence
+// form above it owns the desktop primary action. GET stays independent.
 
-export const FILTER_FORM_TITLE = "Cari kamar";
+export const FILTER_FORM_TITLE = "Pilih saringan";
 export const APPLY_FILTER_LABEL = "Cari kamar";
 export const CLEAR_FILTER_LABEL = "Reset";
 
-const SUBMIT_CLASS = `${publicButtonClass({ variant: "outline" })} w-full md:w-auto lg:border-transparent lg:bg-primary lg:text-surface lg:hover:bg-primary-strong lg:hover:text-surface`;
+const SUBMIT_CLASS = `${publicButtonClass({ variant: "outline" })} w-full md:w-auto`;
 
 type Option = { value: string; label: string };
 
 type Props = {
   filter: RoomFilter;
-  className?: string;
 };
 
-export function RoomFilterForm({ filter, className }: Props) {
+export function RoomFilterForm({ filter }: Props) {
   const activeCount = countActiveRoomFilters(filter);
   const active = activeCount > 0;
   const activeChips = activeRoomFilterChips(filter);
@@ -62,11 +57,11 @@ export function RoomFilterForm({ filter, className }: Props) {
   const mobileSummaryLabel = active ? `${FILTER_FORM_TITLE} · ${activeCount}` : FILTER_FORM_TITLE;
 
   return (
-    <div className={className}>
+    <div className="border-t border-card-line pt-4">
       <details className="filter-details group" open={!active}>
         <summary
           data-testid="mobile-filter-toggle"
-          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-control-line bg-surface px-4 text-[14px] leading-5 font-semibold text-ink transition-colors hover:border-primary md:hidden [&::-webkit-details-marker]:hidden"
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-control-line bg-surface px-3 text-[14px] leading-5 font-semibold text-ink transition-colors hover:border-primary md:hidden [&::-webkit-details-marker]:hidden"
         >
           <span className="inline-flex items-center gap-2">
             <SlidersIcon className="h-4 w-4 shrink-0 text-primary-strong" />
@@ -81,12 +76,9 @@ export function RoomFilterForm({ filter, className }: Props) {
           action="/"
           aria-label={FILTER_FORM_TITLE}
           data-testid="room-filter-form"
-          className="mt-3 rounded-[20px] border border-card-line bg-surface p-4 shadow-card md:mt-0 md:grid md:grid-cols-3 md:items-center md:gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto_auto]"
+          className="mt-3 md:mt-0 md:grid md:grid-cols-3 md:items-center md:gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto_auto]"
         >
-          {/* public-figma-v4 Task 21 (owner, 11 December 2026): an h2, since
-              the search card follows the banner H1 directly (Lighthouse
-              heading-order). */}
-          <h2 className="sr-only">{FILTER_FORM_TITLE}</h2>
+          <h2 className="hidden text-[15px] leading-[22px] font-semibold md:col-span-full md:block">{FILTER_FORM_TITLE}</h2>
           {filter.budget && (
             <>
               <input type="hidden" name={FILTER_PARAMS.budget} value={filter.budget.limit} />
@@ -159,7 +151,7 @@ export function RoomFilterForm({ filter, className }: Props) {
       </details>
 
       {activeChips.length > 0 && (
-        <div data-testid="active-filter-chips" className="mt-2.5 flex flex-wrap gap-2 md:hidden">
+        <div data-testid="active-filter-chips" className="mt-3 flex flex-wrap gap-2 md:hidden">
           {activeChips.map((chip) => (
             <a
               key={chip.key}

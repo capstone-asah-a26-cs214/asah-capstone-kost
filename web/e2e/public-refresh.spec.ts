@@ -632,15 +632,15 @@ test.describe("room card and filter (public-figma-v4 R8)", () => {
     });
   }
 
-  // public-figma-v4 Task 6 replaced "the selected filter segment and the
-  // apply button are ink, not accent": the "Cari kamar" button is blue from
-  // 768 px, and each select row has the control-line edge (R3.4, R7.4).
-  test("the 'Cari kamar' button is blue at 1280 px and every select row has the control-line edge, never accent", async ({ page }) => {
+  // In v5 the sentence form owns the desktop primary action.
+  test("the sentence search is blue at 1280 px and every select row has the control-line edge, never accent", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openCatalog(page);
     const form = page.locator('[data-theme="public"]').getByTestId("room-filter-form");
     await expect(form).toBeVisible();
-    const apply = form.getByRole("button", { name: "Cari kamar" });
+    const apply = page.getByRole("button", { name: "Cari", exact: true });
+    const manual = form.getByRole("button", { name: "Cari kamar" });
+    expect(await manual.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(WHITE);
     expect(await apply.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
     expect(await apply.evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
     const rows = form.locator("div:has(> span > select)");
@@ -807,13 +807,21 @@ test.describe("chat widget (R2.2, R2.3, R5.3)", () => {
         };
       };
       await expect.poll(() => launcher.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(WHITE);
+      const search = page.getByTestId("catalog-search-card");
+      await expect(search).toBeInViewport();
+      await expect.poll(async () => (await launcher.evaluate(look)).size).toEqual([size.width < 768 ? 44 : 56]);
       const closed = await launcher.evaluate(look);
       expect(closed.color).toBe(BLUE);
       // 1.5 px is drawn as 1 px at a device pixel ratio of 1.
       expect(["1px", "1.5px"]).toContain(closed.borderWidth);
       expect(closed.borderColor).toBe(BLUE);
       expect(closed.boxShadow).not.toBe("none");
-      expect(closed.size).toEqual([56]);
+      // v5 keeps a 44 px target beside the narrow phone form. Away from
+      // the card, the ordinary 56 px launcher and desktop label return.
+      await page.getByTestId("site-location").scrollIntoViewIfNeeded();
+      await expect(search).not.toBeInViewport();
+      await expect.poll(async () => (await launcher.evaluate(look)).size).toEqual([56]);
+      if (size.width >= 1024) await expect(launcher.getByText("Tanya chatbot")).toBeVisible();
 
       await launcher.click();
       await expect.poll(() => launcher.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(NAVY);
