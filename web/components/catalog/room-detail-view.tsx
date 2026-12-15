@@ -48,11 +48,13 @@ import { WhatsappBar } from "./whatsapp-bar";
 //   sheet, and the cards one under the other.
 // - Desktop (>= 1024 px, Task 14, Figma 65:74; design.md 9.1): a 12-column
 //   grid. Row 1: "Kembali ke katalog". Row 2: the gallery (7 columns) and the
-//   white room card (5 columns, sticky in its row) with the pills, the H1,
-//   the house, the date, a rule, the price, the blue WhatsApp button, and
-//   the outlined chatbot button. Row 3: the spec card across the grid, tiles
-//   side by side. Row 4: facilities (6) | what to know (6). Row 5: location
-//   (8) | share (4). Row 6: similar rooms. No floating launcher (R14.6).
+//   white room card (5 columns, not sticky since 15 December 2026 so it
+//   scrolls with the gallery and never covers cards in lower rows) with the
+//   pills, the H1, the house, the date, a rule, the price, the blue WhatsApp
+//   button, and the outlined chatbot button. Row 3: the spec card across the
+//   grid, tiles side by side. Row 4: facilities (6) | what to know (6). Row 5:
+//   location (8) | share (4). Row 6: similar rooms. No floating launcher
+//   (R14.6).
 // The sheet and the bar sit in one panel on Desktop; below 1024 px the panel
 // is `display: contents`, so the bar can stick to the bottom of the page.
 
@@ -158,11 +160,12 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, knowSlot }: P
         </div>
       </div>
 
-      {/* Right column on Desktop (5 columns), the room card only, sticky
-          within its row (Figma 65:148); `contents` below 1024 px */}
+      {/* Right column on Desktop (5 columns), the room card only; not sticky
+          (owner decision, 15 December 2026) so it scrolls with the gallery and
+          never covers cards below; `contents` below 1024 px */}
       <div
-        data-testid="room-sticky-rail"
-        className="contents lg:sticky lg:top-6 lg:col-span-5 lg:col-start-8 lg:row-start-2 lg:flex lg:flex-col lg:self-start"
+        data-testid="room-card-rail"
+        className="contents lg:col-span-5 lg:col-start-8 lg:row-start-2 lg:flex lg:flex-col lg:self-start"
       >
         <div
           data-testid="room-summary-panel"

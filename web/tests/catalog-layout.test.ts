@@ -185,4 +185,16 @@ describe("side column and band (R6.4, R6.5)", () => {
     expect(page).toContain('<HomeFaq entries={faqEntries} className="md:col-span-2 lg:col-span-6 lg:col-start-7" />');
     expect(page).toContain('<CatalogShare className="md:col-span-2 lg:col-span-12" />');
   });
+
+  it("keeps the desktop room card and FAQ topic nav non-sticky (owner decision, 15 December 2026)", () => {
+    const roomDetail = read("components", "catalog", "room-detail-view.tsx");
+    expect(roomDetail).toContain('data-testid="room-card-rail"');
+    expect(roomDetail).not.toContain("room-sticky-rail");
+    expect(roomDetail).not.toContain("lg:sticky");
+    expect(roomDetail).toContain("lg:col-span-5 lg:col-start-8 lg:row-start-2 lg:flex lg:flex-col lg:self-start");
+
+    const faqView = read("components", "catalog", "public-faq-view.tsx");
+    expect(faqView).toContain('data-testid="faq-topic-nav"');
+    expect(faqView).not.toContain("lg:sticky");
+  });
 });

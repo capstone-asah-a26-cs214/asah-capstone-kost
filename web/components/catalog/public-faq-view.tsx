@@ -36,8 +36,9 @@ export const ASK_MANAGER_ANCHOR = "tanya-pengelola";
 //   block without a board: "Informasi umum, {kost}" (a comma, not a middle
 //   dot), the H1, and the subtitle.
 // - The topic navigation: plain anchor links, Lembut chips that wrap below
-//   1024 px and a sticky 260 px white card from 1024 px. No active state and
-//   no script (owner, 11 December 2026).
+//   1024 px and a non-sticky 260 px white card from 1024 px (owner decision,
+//   15 December 2026: stopped sticking so the header never covers it while
+//   scrolling). No active state and no script (owner, 11 December 2026).
 // - Each topic is a white panel headed by a light blue pictogram and the
 //   topic name, with the same questions and answers (at most 70ch wide).
 // - "Masih ada pertanyaan lain?": one blue "Tanya pengelola" (the only filled
@@ -162,11 +163,13 @@ export function PublicFaqView({ entries, site }: Props) {
       ) : (
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-8">
           {/* Topic jump navigation: plain anchor links; Lembut chips that wrap
-              on a phone, a sticky white 260 px card on Desktop. */}
+              on a phone, a non-sticky white 260 px card on Desktop (owner
+              decision, 15 December 2026: stopped sticking so the header never
+              covers it while scrolling). */}
           <nav
             aria-label="Daftar topik"
             data-testid="faq-topic-nav"
-            className="lg:sticky lg:top-6 lg:rounded-[20px] lg:bg-surface lg:p-4 lg:shadow-card"
+            className="lg:rounded-[20px] lg:bg-surface lg:p-4 lg:shadow-card"
           >
             <p className="text-[12px] leading-4 font-medium text-ink-3 lg:px-3">Topik ({groups.length})</p>
             <ul className="mt-2.5 flex flex-wrap gap-2 lg:flex-col lg:gap-1">

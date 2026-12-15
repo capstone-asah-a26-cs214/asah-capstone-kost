@@ -11,8 +11,8 @@ import { startStandalone, type StandaloneProcess } from "./standalone-process";
 // Spec responsive-public revision (R1 to R5; model-service-chatbot R4):
 // - Verifies / and /kamar/CONTOH-01 across 5 viewports (360x800, 768x1024,
 //   1024x768, 1280x800, 1920x1080): card columns (1/2/2/3/3), 272 px desktop
-//   sidebar, sticky right panel on desktop room page, sticky bottom WA bar
-//   strictly < 1024 px, zero horizontal scroll, photo sizes & ratio, touch
+//   sidebar, non-sticky right panel on desktop room page (15 Dec 2026), sticky
+//   bottom WA bar strictly < 1024 px, zero horizontal scroll, photo sizes &
 //   targets >= 44 px, and non-overlapping floating launcher above WA bar on
 //   360 and 768.
 // - Verifies mobile <details> filter opens and submits without JS.
@@ -495,9 +495,10 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         await expect(page.getByTestId("photo-counter").first()).toBeVisible();
       }
 
-      // Sticky bottom WhatsApp bar ONLY < 1024 px; sticky right panel ONLY >= 1024 px.
+      // Sticky bottom WhatsApp bar ONLY < 1024 px; right card panel is static
+      // >= 1024 px (owner decision, 15 December 2026: scrolls with the gallery).
       const barPos = await page.getByTestId("whatsapp-bar").evaluate((el) => getComputedStyle(el).position);
-      const railPos = await page.getByTestId("room-sticky-rail").evaluate((el) => ({
+      const railPos = await page.getByTestId("room-card-rail").evaluate((el) => ({
         display: getComputedStyle(el).display,
         position: getComputedStyle(el).position,
       }));
@@ -535,7 +536,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         await expect(page.getByTestId("header-chatbot-button")).toBeVisible();
         await expect(page.getByTestId("room-chatbot-button")).toBeVisible();
         expect(barPos).toBe("static");
-        expect(railPos.position).toBe("sticky");
+        expect(railPos.position).toBe("static");
         const galleryBox = await page.getByTestId("gallery").boundingBox();
         const panelBox = await page.getByTestId("room-summary-panel").boundingBox();
         expect(panelBox?.x ?? 0).toBeGreaterThanOrEqual((galleryBox?.x ?? 0) + (galleryBox?.width ?? 0) - 1);
@@ -565,12 +566,18 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         expect(mapBox?.y ?? 0).toBeGreaterThanOrEqual((addrBox?.y ?? 0) + (addrBox?.height ?? 0));
         expect((roomMapsBox?.y ?? 0) - ((mapBox?.y ?? 0) + (mapBox?.height ?? 0))).toBeLessThanOrEqual(24);
 
-        // Scrolling down keeps the sticky right rail pinned near top of viewport.
+        // Owner decision, 15 December 2026 replaced "keeps the sticky right
+        // rail pinned near top of viewport": scrolling moves the room card up
+        // with the gallery so it never covers lower cards.
+        const initialTop = await page.getByTestId("room-card-rail").evaluate((el) => el.getBoundingClientRect().top);
         await page.evaluate(() => window.scrollTo(0, 220));
         await page.waitForTimeout(100);
-        const scrolledTop = await page.getByTestId("room-sticky-rail").evaluate((el) => el.getBoundingClientRect().top);
-        expect(scrolledTop).toBeGreaterThanOrEqual(0);
-        expect(scrolledTop).toBeLessThanOrEqual(48);
+        const { actualScroll, scrolledTop } = await page.getByTestId("room-card-rail").evaluate((el) => ({
+          actualScroll: window.scrollY,
+          scrolledTop: el.getBoundingClientRect().top,
+        }));
+        expect(actualScroll).toBeGreaterThan(0);
+        expect(Math.abs(scrolledTop - (initialTop - actualScroll))).toBeLessThanOrEqual(2);
         await page.evaluate(() => window.scrollTo(0, 0));
       }
 

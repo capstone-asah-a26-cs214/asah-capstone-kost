@@ -912,8 +912,8 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
     // public-figma-v4 Task 14 (R14.6, owner 11 December 2026) replaced "the
     // floating launcher shows from 1024 px": no launcher on a room page.
     await expect(page.getByTestId("chat-widget-toggle")).toHaveCount(0);
-    // The right column holds only the room card (public-redesign R7.4).
-    const rail = page.getByTestId("room-sticky-rail");
+    // The right column holds only the room card (public-redesign R7.4; not sticky since 15 Dec 2026).
+    const rail = page.getByTestId("room-card-rail");
     expect(await rail.locator('[data-testid="room-facts"], [data-testid="share-room"]').count()).toBe(0);
     expect(await rail.evaluate((el) => el.children.length)).toBe(1);
     // public-figma-v4 Task 14 (Figma 65:74) replaced "facts and share in the

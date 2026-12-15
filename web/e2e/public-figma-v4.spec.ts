@@ -1120,6 +1120,75 @@ test.describe("room page on desktop (public-figma-v4 Task 14, Figma 65:74)", () 
     await expect(footer.getByRole("link", { name: "Status kamar" })).toHaveAttribute("href", "/#status-kamar");
   });
 
+  test("at 1280 px the room card is not sticky, scrolls with the gallery, and never covers other cards; 360 px is unchanged (15 Dec 2026)", async ({
+    page,
+  }) => {
+    await seedRoom("E2E-V4-A", { status: "available", monthlyPrice: 123456, roomLengthM: 3, roomWidthM: 4 });
+    await seedFaq("jaminan", "Ada uang jaminan? (uji)");
+    await seedFaq("pembayaran", "Bisa masuk tengah bulan? (uji)");
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/kamar/E2E-V4-A");
+    await expect(page.getByTestId("room-know")).toBeVisible();
+    await expect(page.getByTestId("site-location")).toBeVisible();
+
+    const rail = page.getByTestId("room-card-rail");
+    expect(await rail.evaluate((el) => getComputedStyle(el).position)).toBe("static");
+
+    const initialTop = await page.getByTestId("room-summary-panel").evaluate((el) => el.getBoundingClientRect().top);
+
+    const checkNoOverlap = async () =>
+      page.evaluate(() => {
+        const rect = (sel: string) => {
+          const el = document.querySelector(sel);
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, right: r.right, bottom: r.bottom };
+        };
+        const overlaps = (
+          a: { x: number; y: number; right: number; bottom: number } | null,
+          b: { x: number; y: number; right: number; bottom: number } | null,
+        ) => Boolean(a && b && a.x < b.right - 1 && a.right > b.x + 1 && a.y < b.bottom - 1 && a.bottom > b.y + 1);
+        const card = rect('[data-testid="room-summary-panel"]');
+        const targets = [
+          ["room-facts", rect('[data-testid="room-facts"]')],
+          ["facilities", rect('article section[aria-labelledby="facilities-title"]')],
+          ["room-know", rect('[data-testid="room-know"]')],
+          ["site-location", rect('[data-testid="site-location"]')],
+          ["share-room", rect('[data-testid="share-room"]')],
+        ] as const;
+        return {
+          scrollY: window.scrollY,
+          cardTop: card?.y ?? 0,
+          overlapped: targets.filter(([, b]) => overlaps(card, b)).map(([name]) => name),
+        };
+      });
+
+    // Scroll in steps down to Lokasi and ensure the card moves up by scrollY and never overlaps any lower card.
+    const maxScroll = await page.evaluate(() => {
+      const loc = document.querySelector('[data-testid="site-location"]');
+      if (!loc) return 900;
+      return Math.max(400, Math.round(loc.getBoundingClientRect().top + window.scrollY - 80));
+    });
+    for (const targetY of [0, Math.round(maxScroll / 2), maxScroll]) {
+      await page.evaluate((y) => window.scrollTo(0, y), targetY);
+      const state = await checkNoOverlap();
+      expect(state.overlapped, `scrollY=${state.scrollY}`).toEqual([]);
+      expect(Math.abs(state.cardTop - (initialTop - state.scrollY)), `scrollY=${state.scrollY}`).toBeLessThanOrEqual(2);
+    }
+
+    // At 360 px: display: contents, gallery above overlapping sheet, sticky bottom WhatsApp bar, no horizontal scroll.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(await rail.evaluate((el) => getComputedStyle(el).display)).toBe("contents");
+    expect(await page.getByTestId("whatsapp-bar").evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+    const gallery = await box(page, "room-gallery-area");
+    const sheet = await box(page, "room-sheet");
+    expect(gallery.y).toBeLessThan(sheet.y);
+    expect(sheet.y).toBeLessThan(gallery.y + gallery.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
   test("one filled button, no floating launcher, and no sideways scroll at 1024, 1280, and 1920 px (R14.6, R16.5)", async ({
     page,
   }) => {

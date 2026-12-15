@@ -349,15 +349,17 @@ test.describe.serial("Spec kost-faq: /biaya-dan-aturan, /pengelola/faq, and chat
         await expect(current).toHaveAttribute("aria-current", "page");
         expect((await look(current)).color, at).toBe(PRIMARY);
         await expect(footer.getByRole("link", { name: "Semua kamar" })).toHaveAttribute("href", "/#kamar");
-        // The topic navigation is a sticky white 260 px left card on Desktop,
-        // and the ask card sits in the right column under the panels.
+        // The topic navigation is a non-sticky white 260 px left card on Desktop
+        // (owner decision, 15 December 2026: stopped sticking so the header
+        // never covers it while scrolling), and the ask card sits in the right
+        // column under the panels.
         const nav = wrapper.getByTestId("faq-topic-nav");
         const navBox = await nav.boundingBox();
         const panels = wrapper.getByTestId("faq-topic-group");
         const firstPanel = await panels.first().boundingBox();
         const lastPanel = await panels.last().boundingBox();
         const blockBox = await block.boundingBox();
-        expect(await nav.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+        expect(await nav.evaluate((el) => getComputedStyle(el).position)).toBe("static");
         expect((await look(nav)).background).toBe(WHITE);
         expect(Math.round(navBox?.width ?? 0)).toBe(260);
         expect((navBox?.x ?? 0) + (navBox?.width ?? 0)).toBeLessThanOrEqual(firstPanel?.x ?? 0);
