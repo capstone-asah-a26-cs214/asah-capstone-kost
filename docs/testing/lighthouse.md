@@ -398,3 +398,52 @@ Urutan skor: Performance / Accessibility / Best Practices / SEO. Median 3 putara
 - **`label-content-name-mismatch` kini lulus di seluruh 18 putaran** (0 audit Accessibility gagal di semua halaman dan mode, termasuk audit berbobot 0). Perbaikan nama peluncur chat "Tanya chatbot" dari perubahan kecil pasca-deploy `public-figma-v4` kini aktif di produksi.
 - **Performance tidak turun** pada halaman mana pun: `/` HP median 100 (bagian 13: 99), `/kamar/B-16` HP median 98 (bagian 13: 97), dan halaman lain tetap sama. Waktu respons server 50–120 ms di semua putaran.
 - **Sama dengan bagian 13:** Best Practices 100 di semua halaman; SEO `/` 100, `/kamar/B-16` 92, `/biaya-dan-aturan` 91 (`meta-description` dialirkan, keputusan tercatat); CLS Desktop `0,068` pada `/kamar/B-16` (3 putaran) dan `/biaya-dan-aturan` (putaran 2); audit Performance saran yang belum lulus sama (JavaScript tak terpakai, JavaScript lama, permintaan pemblokir render, pohon ketergantungan jaringan, pengiriman gambar, dan `max-potential-fid` di sebagian putaran HP).
+
+---
+
+## 15. Gerak dan interaksi (16 Desember 2026)
+
+Keputusan M-A sampai M-E dan [rancangan](../../.kiro/specs/motion-interactions/design.md). Lighthouse 13.7.0, tiga putaran per halaman dan mode, Chrome baru dengan profil kosong setiap kali. P/A/BP/SEO berarti Performance, Accessibility, Best Practices dan SEO. Tiap nilai adalah median sebelum → sesudah. Angka tunggal berarti sama. Kolom paling kanan mencatat CLS tertinggi sesudah perubahan. Selisih dihitung sebelum pembulatan.
+
+Batasnya penurunan Performance maksimal 2 poin, tiga kategori lain tidak turun, CLS ≤ 0,01, kenaikan TBT ≤ 50 ms, LCP ≤ 100 ms dan JS awal per rute ≤ 5.000 byte gzip.
+
+### Lokal
+
+Build produksi standalone, data emulator yang sama, enam kamar simulasi dengan foto dan empat FAQ. Acuan `060b4ec`. Pengukuran awal sesudah enam tugas (`eaaa432`) ditolak karena TBT HP detail kamar naik dari 41,5 menjadi 157 ms. Dua tugas panjang tidak teratribusi ke skrip tertentu. Efek masuk otomatis dan pengamat bagian di halaman itu dihapus. Foto tetap dipilih manual. Semua 18 pengukuran diulang pada `3729103` dengan metode yang sama. Keenam kombinasi lulus. TBT HP detail menjadi 45,5 ms.
+
+| Rute | Mode | P/A/BP/SEO | LCP ms (Δ) | TBT ms (Δ) | CLS | CLS maks. sesudah |
+| --- | --- | --- | --- | --- | --- | --- |
+| `/` | HP | 100/100/100/100 | 846,93 → 843,86 (-3,07) | 80,00 → 77,00 (-3,00) | 0,000000 | 0,000000 |
+| `/` | Desktop | 100/100/100/100 | 234,62 → 258,39 (+23,77) | 0,00 (0,00) | 0,006399 → 0,004504 | 0,004504 |
+| `/kamar/CONTOH-01` | HP | 100/100/100/92 → 100/100/100/100 | 1287,32 → 1210,51 (-76,81) | 41,50 → 45,50 (+4,00) | 0,000000 | 0,000000 |
+| `/kamar/CONTOH-01` | Desktop | 100/100/100/92 → 100/100/100/100 | 309,35 → 308,91 (-0,44) | 0,00 (0,00) | 0,003649 | 0,003649 |
+| `/biaya-dan-aturan` | HP | 99/100/100/91 → 100/100/100/100 | 905,67 → 646,65 (-259,02) | 97,00 → 38,50 (-58,50) | 0,000000 | 0,000000 |
+| `/biaya-dan-aturan` | Desktop | 100/100/100/91 → 100/100/100/100 | 246,29 → 185,73 (-60,56) | 0,00 (0,00) | 0,003649 | 0,003649 |
+
+Pada HP, TBT Beranda sesudah perubahan 201,5, 77 dan 31,5 ms. Semua sampel masuk perhitungan. Elemen LCP sesudah perubahan adalah H1 Beranda, foto detail dan paragraf di Biaya dan aturan. Verifikasi konfigurasi dan berkas ada di `F:\kost-scratch\goal-motion\logs\` dalam `after2-settings.log`, `after2-full3-build.log`, `before-metrics.log`, `after-metrics.log` dan `after2-metrics.log`.
+
+### JavaScript awal
+
+**[asumsi]** Next.js 16.4.6 tidak mencetak kolom First Load JS di terminal. Dari hasil `npm run build`, jumlahkan gzip tiap skrip awal unik pada HTML dan periksa juga manifes rute. Dengan cara yang sama pada kedua build, seluruh 22 pemeriksaan lulus. Kenaikan terbesar 597 byte.
+
+| Halaman | `060b4ec` byte gzip | `3729103` byte gzip | Selisih |
+| --- | ---: | ---: | ---: |
+| Beranda | 196.310 | 187.981 | −8.329 |
+| Detail | 190.229 | 190.250 | +21 |
+| Biaya dan aturan | 184.031 | 184.628 | +597 |
+
+**[asumsi]** Bagian 14 tidak memiliki ukuran JS. Build ulang kode produksi `088f49f` memakai lockfile identik. Dibandingkan dengan acuan itu, HTML Beranda bertambah 3.013 byte dan detail bertambah 485 byte pada data simulasi yang sama. Bukti di `reference-088f49f/first-load.log` dan `release-js-after2.log`. Ukuran JS dihitung dari build lokal. Metrik produksi di bawah diukur pada layanan live.
+
+
+### Produksi HP
+
+Sesuai arahan pemilik pada 16 Desember 2026, pengukuran produksi mencakup Beranda dan satu detail kamar pada HP. Acuan terakhir dengan laporan lengkap adalah bagian 14 (`088f49f`, `kost-web-00036-nkt`). Revisi tepat sebelum rilis adalah `kost-web-00042-9db`. Revisi yang diukur sesudah rilis adalah [`kost-web-00043-5tj`](gcp-deployment.md#rilis-motion-interactions-untuk-kost-web-16-desember-2026), commit `3729103`.
+
+**[asumsi]** Jalankan Lighthouse 13.7.0 melalui API agar pemblokiran sudah aktif sebelum navigasi. Pada setiap dokumen, cegah beacon kunjungan. Di tingkat jaringan hanya GET dan HEAD yang diteruskan. Keenam putaran mencegah masing-masing satu beacon. Uji kirim POST tiruan hanya dilakukan di emulator. Seluruh enam pasangan laporan cocok dalam versi, mode, simulasi layar dan jaringan, serta pengaturan pengukuran.
+
+| Rute | Mode | P/A/BP/SEO | LCP ms (Δ) | TBT ms (Δ) | CLS | CLS maks. sesudah |
+| --- | --- | --- | --- | --- | --- | --- |
+| `/` | HP | 100/100/100/100 | 1056,60 → 1027,41 (-29,19) | 55,00 → 61,00 (+6,00) | 0,000000 | 0,000000 |
+| `/kamar/B-16` | HP | 98/100/100/92 → 99/100/100/100 | 2167,10 → 2139,47 (-27,62) | 61,00 → 53,50 (-7,50) | 0,000000 | 0,000000 |
+
+**Kedua rute lulus.** Ketiga skor Performance Beranda 97, 100, 100 dengan TBT 163, 42, 61 ms. Pada kamar B-16 skornya 99, 99, 98 dengan TBT 53,5, 37,5, 75,5 ms. Semua sampel dihitung. H1 Beranda dan gambar detail tetap menjadi elemen LCP pada ketiga putaran. Laporan HTML dan JSON disimpan di `F:\kost-scratch\goal-motion\logs\prod-live\`. Log lain di direktori induknya meliputi `guard-proof-b.log`, `prod-live-lh.log`, `prod-settings.log` dan `prod-live-metrics.log`.

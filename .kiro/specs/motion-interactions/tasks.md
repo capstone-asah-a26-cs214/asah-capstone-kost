@@ -4,7 +4,7 @@ Disetujui sekaligus oleh pemilik repo melalui /goal, 15 Desember 2026, tanpa tin
 
 [Kebutuhan](requirements.md) · [Rancangan](design.md) · [Keputusan M-A–M-E](../../../docs/keputusan.md#gerak-dan-interaksi-15-desember-2026)
 
-Setiap tugas satu commit sesudah pemeriksaan M-D lulus. Log, video dan laporan lengkap berada di scratchpad pemilik.
+Setiap tugas satu commit sesudah pemeriksaan M-D lulus. Log, tangkapan layar dan laporan ringkas berada di scratchpad pemilik.
 
 - [x] 1. Satukan token, umpan balik kontrol, panah rincian dan batas gerak chat yang berulang. Dokumentasikan gerak dan uji kontrol, cetak serta pengurangan gerak. R1, R3.2, R5.
 - [x] 2. Pastikan isi yang dikirim server terbaca tanpa JavaScript. Uji GET, rincian, tautan publik dan panel bersesi pada empat ukuran. R1.3, R2, R4.2, R5.2–3.

@@ -1235,6 +1235,27 @@ Bukti lokal tersimpan di `F:\kost-scratch\header-panel\` (`before-*.png`, `after
 
 ---
 
+## Rilis motion-interactions untuk kost-web (16 Desember 2026)
+
+[Keputusan M-A–M-E](../keputusan.md#gerak-dan-interaksi-15-desember-2026) mengizinkan satu rilis web. `feat/motion-interactions` dari `060b4ec` masuk ke `main` melalui fast-forward. Commit rilis `3729103`. Pemilik membatasi verifikasi Lighthouse produksi ke HP dan meminta tangkapan layar di kedua lebar.
+
+- Pada commit bersih, lint dan tipe lulus, `npm run test:all` meluluskan 2.182 unit dan 853 emulator, `npm run test:e2e` meluluskan 640 uji termasuk 42 uji gerak. Uji meliputi lebar 360, 768, 1024 dan 1280 px, gerak dikurangi, tanpa JavaScript, cetak, fokus, pengumuman dan pergeseran tata letak. Sebelumnya worker Windows berhenti di `photos.test.ts` (0xC0000409). Ulang berkas 13/13 lalu run penuh lulus pada kode yang sama.
+- Enam kombinasi Lighthouse lokal dan 22 pemeriksaan JS awal lulus. Efek masuk otomatis di detail kamar dilepas setelah TBT HP sempat melampaui batas. [Pengukuran lengkap](lighthouse.md#15-gerak-dan-interaksi-16-desember-2026).
+- Pradeploy lulus dua kali (`ALL_PASS=True`). Revisi awal dan target pemulihan `kost-web-00042-9db`, 100% dengan `latestRevision=true`. Ketiga belas variabel aktif diekspor identik ke YAML UTF-8 tanpa BOM di luar repo, tanpa variabel emulator. Pemeriksaan unggahan mencakup 573 berkas dan menemukan 0 berkas terlarang.
+- Deploy dari `web` sesuai langkah 5c dengan sumber `.`, akun layanan khusus `kost-web`, region `asia-southeast2`, memori 1 GiB, maksimum dua instans, berkas env hasil ekspor dan `--quiet`. Akses publik dan `kost-ml` tidak diubah.
+
+| Verifikasi | Hasil |
+| --- | --- |
+| Revisi setelah deploy | `kost-web-00043-5tj` menerima 100% trafik pada 01.42 WIB, `latestRevision=true`. Akun layanan, batas instans, memori dan 13 variabel sesuai. Kebijakan IAM sebelum dan sesudah identik. |
+| GET tanpa sesi | `/health` 200 dan `/pengelola` 307 ke `/pengelola/masuk`. |
+| Log revisi | Tidak ada entri yang cocok dengan ERROR atau lebih tinggi, HTTP 5xx atau ConfigError, baik sebelum maupun sesudah Lighthouse. |
+| Lighthouse HP | Lulus di `/` dan `/kamar/B-16`. Tiga putaran per rute. Hanya GET dan HEAD diteruskan, enam panggilan beacon diblokir. |
+| Keputusan | Rilis diterima pada 01.44 WIB. `kost-web-00043-5tj` tetap aktif 100% dan tidak ada rollback. |
+
+Bukti di `F:\kost-scratch\goal-motion\logs\` mencakup `full3-summary.log`, `full2-photos.log`, `screenshots/index.html` (64 PNG dari 13 alur), `predeploy.log`, `snapshot.log`, `env-equality.log`, `predeploy-active.log`, `release-summary.log` dan `prod-live-metrics.log`. Uji panel bersesi memakai emulator. Pemilik memeriksa panel produksi di HP setelah masuk.
+
+---
+
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
 
 **Status:** belum terlaksana (dijadwalkan setelah Task A9 pada Task A10; dicatat terpisah dari pengujian internal tim sesuai `design.md` `G7`).
