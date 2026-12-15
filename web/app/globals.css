@@ -338,6 +338,55 @@ html:has([data-panel-save-bar]) {
       }
     }
 
+    /* Motion follows the real selection or pending state. Avoid starting
+       animations in every status row when the room list first appears. */
+    [data-panel] nav a[aria-current="page"] svg,
+    [data-panel] [role="radiogroup"][aria-busy="true"] [aria-checked="true"] svg {
+      animation: selection-in var(--motion-base) var(--motion-ease);
+    }
+    @keyframes selection-in {
+      from {
+        transform: scale(0.9);
+        opacity: 0.8;
+      }
+    }
+    [data-panel] form[aria-busy="true"] [data-panel-save-bar] button:disabled,
+    [data-status-toast] button:disabled {
+      animation: save-press var(--motion-fast) var(--motion-ease);
+    }
+    @keyframes save-press {
+      from {
+        transform: scale(0.98);
+      }
+    }
+
+    /* Keep sticky bars, the persistent live region and its focus targets
+       mounted. Only the new message and the dialog content enter. */
+    [data-status-toast] > div,
+    [data-panel] p:is([role="status"], [role="alert"]):not(:empty, [data-status-toast] *),
+    [data-panel] dialog[open] {
+      animation: feedback-in var(--motion-base) var(--motion-ease);
+    }
+    [data-panel] dialog[open]::backdrop {
+      animation: backdrop-in var(--motion-fast) var(--motion-ease);
+    }
+    @keyframes backdrop-in {
+      from {
+        opacity: 0;
+      }
+    }
+
+    /* Apply the cue to whole results, never count up or stagger rows.
+       The month heading, printed layout and report figures stay intact. */
+    [data-panel] [aria-labelledby="promotion-priority-title"] h3,
+    #teks-bagikan:target label,
+    [data-panel] [aria-labelledby="owner-actions-title"],
+    [data-panel] [aria-labelledby="summary-rooms-title"],
+    [data-panel] [aria-labelledby="occupancy-title"] > div,
+    [data-panel] [aria-labelledby="channel-insights-title"]:target > h2 {
+      animation: feedback-in var(--motion-base) var(--motion-ease);
+    }
+
     /* Keep the full-screen dialog and the focused input in place. The
        launcher regains its normal colours as soon as the dialog closes. */
     [data-chat-panel] {

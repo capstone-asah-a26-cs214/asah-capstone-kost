@@ -6,5 +6,5 @@ import type { ReactNode } from "react";
 // wrapper out of the layout boxes; the family still inherits.
 // This layout checks nothing: every panel page checks the session itself.
 export default function ManagerLayout({ children }: { children: ReactNode }) {
-  return <div className="contents font-sans">{children}</div>;
+  return <div data-panel="" className="contents font-sans">{children}</div>;
 }
