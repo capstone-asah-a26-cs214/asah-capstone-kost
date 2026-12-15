@@ -1176,6 +1176,35 @@ Izin tertulis pemilik repo, 15 Desember 2026: push fast-forward commit `be823be`
 
 Bukti lokal tersimpan di `F:\kost-scratch\bot-faq\` (`before-*.png`, `after-*.png`, `metrics-before.json`, `metrics-after.json`, `log-tsc.txt`, `log-lint.txt`, `log-test-all.txt`, `log-test-e2e.txt`, `log-before-env.txt`, `log-predeploy.txt`, `log-deploy.txt`, `log-after-deploy-check.txt`, `log-prod-smoke.txt`, `prod-00040-metrics.json`, `prod-00040-*.png`, dan `log-00040-post-smoke.json`). Berkas env tetap di luar repo.
 
+### Rilis penghapusan sticky kartu kamar desktop untuk kost-web (15 Desember 2026)
+
+Izin tertulis pemilik repo, 15 Desember 2026: push fast-forward commit `4396510` (`fix(web): stop the room card from sticking on desktop`) dan deploy hanya `kost-web` ke `kost-umik-susi`, region `asia-southeast2`. `kost-ml` tetap pada `kost-ml-00020-xmn`. Tidak ada perubahan kontrak API, IAM, Firestore, atau Storage.
+
+| Layanan | Sumber | Revisi setelah rilis | Target rollback |
+| --- | --- | --- | --- |
+| `kost-web` | `main` pada `4396510` | **`kost-web-00041-l5n`**, 100% trafik (`latestRevision=true`) | `kost-web-00040-956`, tidak dipakai |
+
+#### Persiapan dan deploy
+
+1. Gerbang lokal sebelum push (`F:\kost-scratch\sticky-kamar\`): `tsc` dan `lint` 0 (`log-tsc.txt`, `log-lint.txt`); `npm run test:all` lulus di putaran pertama (`log-test-all.txt`: unit `137/137` / `2.167` test, emulator `52/52` / `853` test, 0 crash `0xC0000409`); `npm run test:e2e` lulus di putaran pertama (`log-test-e2e.txt`: `597/597` test, 15,0 menit). Perbandingan lokal sebelum/sesudah (`metrics-before.json` vs `metrics-after.json`) memastikan `room-card-rail` di `1280 px` ikut tergulir (`y=161` → `y=-950`, `0` tumpang tindih), `faq-topic-nav` di `/biaya-dan-aturan` tidak lagi tertutup kepala halaman (`overlapsHeader: false`), dan geometri `360 px` tetap identik.
+2. `git push origin main` maju fast-forward `5b09370..4396510`.
+3. Sebelum deploy, revisi aktif `kost-web-00040-956` melayani `100%` trafik dengan `latestRevision=True`. Ke-13 variabel env disalin apa adanya ke `F:\kost-scratch\sticky-kamar\deploy-env.yaml` (UTF-8 tanpa BOM, `ROUND_TRIP_IDENTICAL=True`, `EMULATOR_VARS=0`, `KOST_ADDRESS` posisi 38 `U+002D` / `0` `?`). Pemeriksaan `predeploy-check.ps1 -Service web` menghasilkan **`ALL_PASS=True`** (`HEAD=4396510`, `UPLOAD_COUNT=558`, `FORBIDDEN=0`, `DIRTY_SERVICE=0`, `WEB_ENV_LOCAL_ABSENT=True`).
+4. Deploy 5c dari folder `web/` (`--source .`, SA `kost-web@kost-umik-susi.iam.gserviceaccount.com`, `--memory 1Gi`, `--max-instances 2`, `--env-vars-file`, `--quiet`, tanpa `--allow-unauthenticated`) selesai `DEPLOY_EXIT=0` (`3 menit 35 detik`), membuat revisi **`kost-web-00041-l5n`** yang langsung melayani `100%` trafik (`latestRevision=True`).
+5. Pemeriksaan `describe` dan `get-iam-policy` pascadeploy memastikan `kost-web-00041-l5n` aktif pada `100%` trafik, 13 hash env identik (`NAMES_SAME=True`, `VALUES_SAME=True`, `EMULATOR_VARS=0`), dan kebijakan IAM tetap satu binding `roles/run.invoker` untuk `allUsers`.
+
+#### Uji asap produksi (`kost-web-00041-l5n`)
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Kesehatan dan akses | `/health` `200` (`status=ok`, `service=kost-web`); `/pengelola` tanpa sesi `307` ke `/pengelola/masuk`. |
+| Halaman kamar `/kamar/B-16` di `1280×800` | `200`, `scrollWidth=1280`, `room-card-rail` berposisi `static`. Posisi awal: `panelY=161`, `0` tumpang tindih. Digulir ke `"Lokasi"` (`scrollY=1131`): `panelY=-970` (ikut tergulir keluar layar), **`0` tumpang tindih** dengan `"Lokasi"` maupun `"Bagikan kamar ini"`. |
+| `/biaya-dan-aturan` di `1280×800` | `200`, `faq-topic-nav` berposisi `static`; saat digulir ke bawah (`scrollY=3017`), `navY=-2704` dan `overlapsHeader=false`. |
+| Halaman kamar `/kamar/B-16` di `360×800` | `scrollWidth=360`, `room-card-rail` tetap `display: contents`, `whatsapp-bar` tetap `position: sticky`. |
+| Batas uji tanpa tulis data | `navigator.sendBeacon` dinonaktifkan dan seluruh permintaan non-GET diblokir (`3` `POST /api/visits` diblokir); 0 penulisan ke database produksi. |
+| Log revisi baru (`logging read`) | `83` entri, **`0 ERROR`**, **`0 WARNING`**, **`0 HTTP 5xx`**, **`0 ConfigError`**, `4 MaxListenersExceededWarning` (sama seperti rilis sebelumnya). |
+
+Bukti lokal tersimpan di `F:\kost-scratch\sticky-kamar\` (`before-*.png`, `after-*.png`, `metrics-before.json`, `metrics-after.json`, `log-tsc.txt`, `log-lint.txt`, `log-test-all.txt`, `log-test-e2e.txt`, `log-predeploy.txt`, `log-deploy.txt`, `prod-00041-metrics.json`, `prod-00041-*.png`, dan `log-00041-post-smoke.json`). Berkas env tetap di luar repo.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
