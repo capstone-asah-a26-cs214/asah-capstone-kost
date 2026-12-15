@@ -2,6 +2,7 @@ import Image from "next/image";
 import { connection } from "next/server";
 import { ChevronRightIcon, ClockIcon, MessageIcon } from "@/components/ui/icons";
 import { roomsInfoCountText, sortCatalogRooms } from "@/lib/catalog";
+import type { KostFact } from "@/lib/kost-facts";
 import { shownStatus } from "@/lib/room-format";
 import {
   activeRoomFilterChips,
@@ -19,6 +20,7 @@ import { getSiteInfo } from "@/lib/server/site";
 import { whatsappGeneralUrl } from "@/lib/whatsapp";
 import { ROOMS_ANCHOR } from "./catalog-header";
 import { CatalogSearch } from "./catalog-search";
+import { KostFacts } from "./kost-facts";
 import { LoadingLine, PageStateCard } from "./page-state-card";
 import { publicButtonClass } from "./public-button";
 import { EAGER_CARD_COUNT, RoomCard } from "./room-card";
@@ -107,10 +109,13 @@ const RESET_LINK_CLASS = publicButtonClass({ variant: "soft", size: "md" });
 
 export async function CatalogRooms({
   searchParams,
+  facts = [],
 }: {
   searchParams?: Promise<RawSearchParams>;
+  facts?: readonly KostFact[];
 } = {}) {
   await connection();
+  const hasFacts = facts.length > 0;
   const filter = parseRoomFilter(searchParams ? await searchParams : undefined);
   const active = hasActiveRoomFilter(filter);
   const criteria = activeRoomFilterChips(filter);
@@ -123,7 +128,12 @@ export async function CatalogRooms({
     rooms = await loadPublicRooms();
   } catch (error) {
     if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") {
-      return <CatalogFailed retryHref={retryHref} />;
+      return (
+        <div className="contents">
+          <CatalogFailed retryHref={retryHref} />
+          {hasFacts && <KostFacts facts={facts} className="md:col-span-2 lg:col-span-4 lg:col-start-1" />}
+        </div>
+      );
     }
     throw error;
   }
@@ -137,17 +147,20 @@ export async function CatalogRooms({
 
   if (rooms.length === 0) {
     return (
-      <div className="space-y-3 md:col-span-2 lg:col-span-12">
-        <VisitTracker page="katalog" filters={visitFilters} />
-        <p data-testid="catalog-empty" className="rounded-2xl border border-card-line bg-surface p-4 text-ink">
-          {CATALOG_EMPTY_TEXT}
-        </p>
-        {active && (
-          /* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */
-          <a href="/" className={RESET_LINK_CLASS}>
-            {CLEAR_FILTER_LABEL}
-          </a>
-        )}
+      <div className="contents">
+        <div className="space-y-3 md:col-span-2 lg:col-span-12">
+          <VisitTracker page="katalog" filters={visitFilters} />
+          <p data-testid="catalog-empty" className="rounded-2xl border border-card-line bg-surface p-4 text-ink">
+            {CATALOG_EMPTY_TEXT}
+          </p>
+          {active && (
+            /* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */
+            <a href="/" className={RESET_LINK_CLASS}>
+              {CLEAR_FILTER_LABEL}
+            </a>
+          )}
+        </div>
+        {hasFacts && <KostFacts facts={facts} className="md:col-span-2 lg:col-span-4 lg:col-start-1" />}
       </div>
     );
   }
@@ -168,6 +181,67 @@ export async function CatalogRooms({
   // public-figma-v4 Task 18 (Figma 67:366; design.md 9.4 (c)): with no free
   // room the card takes the list's place at every width, and holds #kamar.
   const listShown = info !== "none";
+  const roomListSection = listShown ? (
+    <section
+      id={ROOMS_ANCHOR}
+      aria-labelledby="all-rooms-title"
+      className={`scroll-mt-20 space-y-4 md:col-span-2 ${info === null ? "lg:col-span-12" : ""}`}
+    >
+      {/* Owner's request of 11 December 2026: "Lihat semua N kamar" sits
+          under the title on the left, never at the right end of a
+          full-width list, where the fixed chat launcher covered it at
+          1280x800 (docs/testing/public-figma-v4.md). */}
+      <div className="flex flex-col items-start gap-y-0.5">
+        <h2 id="all-rooms-title" className="text-[22px] leading-[30px] font-semibold text-ink lg:text-[26px] lg:leading-9">
+          {active ? FILTERED_LIST_TITLE : AVAILABLE_LIST_TITLE}
+        </h2>
+        <p data-testid="filter-result-count" className="text-[13px] leading-5 text-ink-3">
+          {countText}
+        </p>
+        {active && (
+          <p data-testid="catalog-criteria" className="text-sm leading-6 text-ink-2">
+            {criteria.map((item) => item.label).join(" · ")}
+            {!filter.availableOnly && " · Semua status"}
+          </p>
+        )}
+        {budget && (
+          <a href={budget.removeHref} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-strong hover:underline">
+            Hapus batas harga
+          </a>
+        )}
+        {!active && (
+          <a
+            href={`#${STATUS_GRID_ANCHOR}`}
+            data-testid="all-rooms-link"
+            className="inline-flex min-h-11 items-center text-[14px] leading-5 font-semibold text-primary-strong hover:underline"
+          >
+            {allRoomsLinkText(rooms.length)}
+          </a>
+        )}
+      </div>
+
+      {active && shown.length === 0 ? (
+        <div
+          data-testid="filter-empty"
+          className="space-y-2 rounded-2xl border border-card-line bg-surface p-5 text-ink"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-soft">
+            <Image src={emptySearchIcon} width={18} height={18} unoptimized alt="" />
+          </span>
+          <p className="text-[15px] leading-[22px] font-semibold">{FILTER_EMPTY_TEXT}</p>
+          <p className="text-[13px] leading-5 text-ink-2">Coba hapus salah satu saringan atau lihat semua kamar.</p>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */}
+          <a href="/" className={RESET_LINK_CLASS}>
+            {CLEAR_FILTER_LABEL}
+          </a>
+        </div>
+      ) : (
+        shown.length > 0 && (
+          <RoomCardList rooms={shown} label={active ? FILTERED_LIST_TITLE : AVAILABLE_LIST_TITLE} />
+        )
+      )}
+    </section>
+  ) : null;
 
   return (
     <div className="contents">
@@ -191,77 +265,49 @@ export async function CatalogRooms({
         </p>
       )}
 
-      {listShown && (
-      <section
-        id={ROOMS_ANCHOR}
-        aria-labelledby="all-rooms-title"
-        className={`scroll-mt-20 space-y-4 md:col-span-2 ${info === null ? "lg:col-span-12" : "lg:col-span-8 lg:col-start-1"}`}
-      >
-        {/* Owner's request of 11 December 2026: "Lihat semua N kamar" sits
-            under the title on the left, never at the right end of a
-            full-width list, where the fixed chat launcher covered it at
-            1280x800 (docs/testing/public-figma-v4.md). */}
-        <div className="flex flex-col items-start gap-y-0.5">
-          <h2 id="all-rooms-title" className="text-[22px] leading-[30px] font-semibold text-ink lg:text-[26px] lg:leading-9">
-            {active ? FILTERED_LIST_TITLE : AVAILABLE_LIST_TITLE}
-          </h2>
-          <p data-testid="filter-result-count" className="text-[13px] leading-5 text-ink-3">
-            {countText}
-          </p>
-          {active && (
-            <p data-testid="catalog-criteria" className="text-sm leading-6 text-ink-2">
-              {criteria.map((item) => item.label).join(" · ")}
-              {!filter.availableOnly && " · Semua status"}
-            </p>
-          )}
-          {budget && (
-            <a href={budget.removeHref} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-strong hover:underline">
-              Hapus batas harga
-            </a>
-          )}
-          {!active && (
-            <a
-              href={`#${STATUS_GRID_ANCHOR}`}
-              data-testid="all-rooms-link"
-              className="inline-flex min-h-11 items-center text-[14px] leading-5 font-semibold text-primary-strong hover:underline"
-            >
-              {allRoomsLinkText(rooms.length)}
-            </a>
-          )}
-        </div>
-
-        {active && shown.length === 0 ? (
+      {info !== null ? (
+        <>
+          {/* 15 December 2026: on desktop (>= 1024 px), the left 8 columns
+              (list or 0-free card then status grid) and right 4 columns ("Info
+              kosong" then "Kenapa di sini") flow independently 24 px apart;
+              below 1024 px `contents` dissolves both wrappers so mobile and
+              tablet DOM flow and spacing stay identical. */}
           <div
-            data-testid="filter-empty"
-            className="space-y-2 rounded-2xl border border-card-line bg-surface p-5 text-ink"
+            data-testid="catalog-left-column"
+            className="contents lg:col-span-8 lg:col-start-1 lg:flex lg:min-w-0 lg:flex-col lg:gap-6"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-soft">
-              <Image src={emptySearchIcon} width={18} height={18} unoptimized alt="" />
-            </span>
-            <p className="text-[15px] leading-[22px] font-semibold">{FILTER_EMPTY_TEXT}</p>
-            <p className="text-[13px] leading-5 text-ink-2">Coba hapus salah satu saringan atau lihat semua kamar.</p>
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */}
-            <a href="/" className={RESET_LINK_CLASS}>
-              {CLEAR_FILTER_LABEL}
-            </a>
+            {roomListSection ?? (
+              <RoomsInfoCard
+                kind="none"
+                countText={roomsInfoCountText(occupiedCount, unconfirmedCount) ?? ""}
+                className="scroll-mt-20 md:col-span-2"
+              />
+            )}
+            <StatusGrid rooms={sortCatalogRooms(rooms)} className="md:col-span-2" />
           </div>
-        ) : (
-          shown.length > 0 && (
-            <RoomCardList rooms={shown} label={active ? FILTERED_LIST_TITLE : AVAILABLE_LIST_TITLE} />
-          )
-        )}
-      </section>
+          {(info === "few" || hasFacts) && (
+            <div
+              data-testid="catalog-right-column"
+              className="contents lg:col-span-4 lg:col-start-9 lg:flex lg:min-w-0 lg:flex-col lg:gap-6"
+            >
+              {info === "few" && (
+                <RoomsInfoCard
+                  kind="few"
+                  countText={roomsInfoCountText(occupiedCount, unconfirmedCount) ?? ""}
+                  className="hidden lg:block"
+                />
+              )}
+              {hasFacts && <KostFacts facts={facts} className="md:col-span-2" />}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          {roomListSection}
+          <StatusGrid rooms={sortCatalogRooms(rooms)} className="md:col-span-2 lg:col-span-8 lg:col-start-1" />
+          {hasFacts && <KostFacts facts={facts} className="md:col-span-2 lg:col-span-4 lg:col-start-9" />}
+        </>
       )}
-
-      {info !== null && (
-        <RoomsInfoCard
-          kind={info}
-          countText={roomsInfoCountText(occupiedCount, unconfirmedCount) ?? ""}
-          className={info === "none" ? "scroll-mt-20 md:col-span-2 lg:col-span-8 lg:col-start-1" : "hidden lg:col-span-4 lg:col-start-9 lg:block"}
-        />
-      )}
-
-      <StatusGrid rooms={sortCatalogRooms(rooms)} className="md:col-span-2 lg:col-span-8 lg:col-start-1" />
     </div>
   );
 }
@@ -316,7 +362,7 @@ function RoomsInfoCard({
       data-testid="rooms-info-card"
       data-kind={kind}
       aria-labelledby="rooms-info-title"
-      className={`space-y-3 self-start rounded-[20px] bg-primary-soft p-5 text-ink ${className}`}
+      className={`w-full space-y-3 self-start rounded-[20px] bg-primary-soft p-5 text-ink ${className}`}
     >
       <span
         aria-hidden="true"

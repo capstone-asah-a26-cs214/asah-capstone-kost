@@ -110,7 +110,7 @@ describe("catalogue page filter isolation (R4.1–R4.4)", () => {
   // receives searchParams.
   it("passes searchParams only to CatalogRooms, never to MostAskedRooms or the contact parts", () => {
     const page = readSource("app", "(public)", "page.tsx");
-    expect(page).toContain("<CatalogRooms searchParams={searchParams} />");
+    expect(page).toContain("<CatalogRooms searchParams={searchParams} facts={homeFacts} />");
     expect(page).toContain("<MostAskedRooms />");
     expect(page).not.toContain("<CatalogAsk");
     expect(page).toMatch(/<HomeBottomBar\s+startingPrice=\{startingPrice\}/);

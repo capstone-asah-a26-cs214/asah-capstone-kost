@@ -152,7 +152,7 @@ Acceptance criteria:
 - **8.6** THE foto kartu pertama SHALL tetap dimuat dengan prioritas (`fetchPriority`), dan foto lain malas (`loading="lazy"`), dengan ruang foto tetap (tanpa CLS).
 - **8.7** IF foto kamar tidak ada atau gagal dimuat, THEN THE kartu SHALL menampilkan bidang foto pengganti berwarna `photo` dengan teks `photo-ink` (6,85:1).
 - **8.8** IF tidak ada kamar yang cocok dengan saringan, THEN THE daftar SHALL menampilkan keadaan kosong yang ada sekarang dengan tautan reset `/`.
-- **8.9** WHERE lebar layar `>= 1024 px` dan daftar tanpa saringan memuat kurang dari dua kamar tersedia, THE kartu "Info kosong" Figma (`25:462`) SHALL tampil di samping kartu dengan hitungan kamar lain yang terisi dari data dan tombol Garis "Tanya pengelola" (templat umum) (Q13).
+- **8.9** WHERE lebar layar `>= 1024 px` dan daftar tanpa saringan memuat kurang dari dua kamar tersedia, THE kartu "Info kosong" Figma (`25:462`) SHALL tampil di samping kartu dengan hitungan kamar lain yang terisi dari data dan tombol Garis "Tanya pengelola" (templat umum) (Q13). *(Perbaikan 15 Desember 2026: mulai `1024 px`, saat kartu "Info kosong" tampil — baik `1` maupun `0` kamar tersedia — kolom kiri yang berisi daftar kamar atau kartu 0-tersedia diikuti grid "Status N kamar" dan kolom kanan yang berisi "Info kosong" bila ada diikuti "Kenapa di sini" SHALL mengalir masing-masing dengan jarak vertikal antarkartu `24 px` tanpa terikat tinggi baris kolom sebelahnya; bagian lebar penuh di bawahnya tetap mulai `64 px` setelah kedua kolom selesai, sementara urutan DOM dan tampilan `< 1024 px` tidak berubah.)*
 - **8.10** THE bagian "Tipe kamar" (HP) dan "Pilih tipe kamar" (desktop) SHALL tidak dibuat (K4).
 
 ## Requirement 9 — Grid "Status N kamar"

@@ -52,7 +52,7 @@ describe("CatalogLoading (Lighthouse CLS, 8 December 2026)", () => {
 
   it("leaves both sections in their own Suspense boundary (popular-rooms R4.1)", () => {
     const page = stripComments(readFileSync(path.join(webRoot, "app/(public)/page.tsx"), "utf8"));
-    expect(page).toMatch(/<Suspense fallback=\{<CatalogLoading \/>\}>\s*<CatalogRooms searchParams=\{searchParams\} \/>\s*<\/Suspense>/);
+    expect(page).toMatch(/<Suspense fallback=\{<CatalogLoading \/>\}>\s*<CatalogRooms searchParams=\{searchParams\} facts=\{homeFacts\} \/>\s*<\/Suspense>/);
     expect(page).toMatch(/<Suspense fallback=\{<MostAskedLoading \/>\}>\s*<MostAskedRooms \/>\s*<\/Suspense>/);
   });
 

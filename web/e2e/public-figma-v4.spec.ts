@@ -509,17 +509,89 @@ test.describe("'Kenapa di sini' and the home questions (public-figma-v4 Task 8, 
     await expect(page.getByTestId("kost-facts")).not.toContainText("sekamar berdua");
   });
 
-  test("at 1280 px 'Kenapa di sini' sits right of the status grid", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
+  // 15 December 2026: with "Info kosong" (1 available room) the two desktop
+  // columns flow independently 24 px apart so neither column creates a row
+  // gap in the other, while the 360 px stacked order and 20 px spacing stay
+  // unchanged.
+  test("at 1280 px 'Kenapa di sini' flows directly below 'Info kosong' and 'Status N kamar' below the list without row gaps, while 360 px keeps the stacked order", async ({
+    page,
+  }) => {
     await seedFaq("jaminan", "Ada uang jaminan? (uji)");
+    await seedFaq("jam_malam", "Ada jam malam? (uji)");
+    await seedFaq("listrik", "Listrik bagaimana? (uji)");
+    await seedFaq("keamanan", "Bagaimana keamanannya? (uji)");
+
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    // The grid streams in; measure once it is in place.
     await expect(page.getByTestId("status-grid")).toBeVisible();
     await expect(page.getByTestId("kost-facts")).toBeVisible();
-    const grid = await page.getByTestId("status-grid").boundingBox();
-    const facts = await page.getByTestId("kost-facts").boundingBox();
-    expect(grid && facts).toBeTruthy();
-    if (!grid || !facts) return;
+    await expect(page.getByTestId("rooms-info-card")).toBeVisible();
+    await expect(page.getByTestId("most-asked")).toBeVisible();
+
+    const [list, info, grid, facts, mostAsked] = await Promise.all([
+      page.locator("#kamar").boundingBox(),
+      page.getByTestId("rooms-info-card").boundingBox(),
+      page.getByTestId("status-grid").boundingBox(),
+      page.getByTestId("kost-facts").boundingBox(),
+      page.getByTestId("catalog-most-asked").boundingBox(),
+    ]);
+    expect(list && info && grid && facts && mostAsked).toBeTruthy();
+    if (!list || !info || !grid || !facts || !mostAsked) return;
+
+    // Right column: "Info kosong" then "Kenapa di sini" with the 24 px gap.
+    expect(info.x).toBeGreaterThanOrEqual(list.x + list.width);
+    expect(facts.x).toBeGreaterThanOrEqual(grid.x + grid.width);
+    expect(Math.abs(facts.x - info.x)).toBeLessThanOrEqual(1);
+    const rightGap = facts.y - (info.y + info.height);
+    expect(rightGap).toBeGreaterThanOrEqual(20);
+    expect(rightGap).toBeLessThanOrEqual(25);
+
+    // Left column: room list then "Status N kamar" with the 24 px gap.
+    expect(Math.abs(grid.x - list.x)).toBeLessThanOrEqual(1);
+    const leftGap = grid.y - (list.y + list.height);
+    expect(leftGap).toBeGreaterThanOrEqual(20);
+    expect(leftGap).toBeLessThanOrEqual(25);
+
+    // Full-width sections below start 64 px after both columns finish.
+    const columnsBottom = Math.max(grid.y + grid.height, facts.y + facts.height);
+    expect(Math.round(mostAsked.y - columnsBottom)).toBe(64);
+
+    // Phone 360 px: stacked order and 20 px gaps stay unchanged; "Info kosong" (few) hidden.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect(page.getByTestId("rooms-info-card")).toBeHidden();
+    const [mList, mGrid, mFacts, mMost] = await Promise.all([
+      page.locator("#kamar").boundingBox(),
+      page.getByTestId("status-grid").boundingBox(),
+      page.getByTestId("kost-facts").boundingBox(),
+      page.getByTestId("catalog-most-asked").boundingBox(),
+    ]);
+    expect(mList && mGrid && mFacts && mMost).toBeTruthy();
+    if (!mList || !mGrid || !mFacts || !mMost) return;
+    expect(Math.round(mGrid.y - (mList.y + mList.height))).toBe(20);
+    expect(Math.round(mFacts.y - (mGrid.y + mGrid.height))).toBe(20);
+    expect(Math.round(mMost.y - (mFacts.y + mFacts.height))).toBe(20);
+  });
+
+  test("at 1280 px without 'Info kosong' (two available rooms) the list spans all 12 columns above the status grid and 'Kenapa di sini'", async ({
+    page,
+  }) => {
+    await seedRoom("E2E-V4-D", { status: "available" });
+    await seedFaq("jaminan", "Ada uang jaminan? (uji)");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await expect(page.getByTestId("status-grid")).toBeVisible();
+    await expect(page.getByTestId("kost-facts")).toBeVisible();
+    await expect(page.getByTestId("rooms-info-card")).toHaveCount(0);
+
+    const [hero, list, grid, facts] = await Promise.all([
+      page.getByTestId("hero-banner").boundingBox(),
+      page.locator("#kamar").boundingBox(),
+      page.getByTestId("status-grid").boundingBox(),
+      page.getByTestId("kost-facts").boundingBox(),
+    ]);
+    expect(hero && list && grid && facts).toBeTruthy();
+    if (!hero || !list || !grid || !facts) return;
+    expect(Math.abs(list.width - hero.width)).toBeLessThanOrEqual(2);
     expect(facts.x).toBeGreaterThanOrEqual(grid.x + grid.width);
     expect(Math.abs(facts.y - grid.y)).toBeLessThanOrEqual(2);
   });

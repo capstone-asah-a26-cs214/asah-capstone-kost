@@ -9,7 +9,6 @@ import { CatalogLoading, CatalogRooms } from "@/components/catalog/catalog-rooms
 import { HomeBottomBar } from "@/components/catalog/home-bottom-bar";
 import { HomeFaq } from "@/components/catalog/home-faq";
 import { HomeJsonLd } from "@/components/catalog/home-json-ld";
-import { KostFacts } from "@/components/catalog/kost-facts";
 import { MostAskedLoading, MostAskedRooms } from "@/components/catalog/most-asked-rooms";
 import { SiteLocation } from "@/components/catalog/site-location";
 import { pickSurveyEntry, SurveyInvite } from "@/components/catalog/survey-invite";
@@ -56,12 +55,17 @@ export async function generateMetadata(): Promise<Metadata> {
 // after it); then the full-width footer. The ask block "Ada pertanyaan?"
 // is gone (Task 10, FV12). From 1024 px the page is a grid of 12 columns, 24
 // px apart, with 64 px between the rows (Task 16, Figma 72:533, 72:73,
-// 72:929; design.md 9.5 (b)): the list 8 with "Info kosong" 4; the status
-// grid 8 with "Kenapa di sini" 4; "Lokasi" 6 and the questions 6, or
-// "Lokasi" 12 without questions; the banner, the search card, "Paling banyak
-// ditanyakan", the survey invite, and the share card span all 12. Each streamed part stays in
-// its own Suspense boundary; the facts, the questions, and the survey invite
-// use the FAQ entries read with the opening.
+// 72:929; design.md 9.5 (b); updated 15 December 2026): when "Info kosong"
+// shows (0 or 1 free room without a filter), the left 8 columns (room list or
+// 0-free card then status grid) and the right 4 columns ("Info kosong" when 1
+// free then "Kenapa di sini") flow in independent flex columns 24 px apart so
+// neither column creates row gaps in the other; without "Info kosong", the
+// list spans 12 columns above the 8/4 status grid and facts row. "Lokasi" is
+// 6 and the questions 6, or "Lokasi" 12 without questions; the banner, the
+// search card, "Paling banyak ditanyakan", the survey invite, and the share
+// card span all 12. Each streamed part stays in its own Suspense boundary; the
+// facts, the questions, and the survey invite use the FAQ entries read with
+// the opening.
 
 export default async function CatalogPage({
   searchParams,
@@ -101,9 +105,8 @@ export default async function CatalogPage({
           className="md:col-span-2 lg:col-span-12"
         />
         <Suspense fallback={<CatalogLoading />}>
-          <CatalogRooms searchParams={searchParams} />
+          <CatalogRooms searchParams={searchParams} facts={homeFacts} />
         </Suspense>
-        <KostFacts facts={homeFacts} className="md:col-span-2 lg:col-span-4 lg:col-start-9" />
         {/* Contact, location, and share outside the rooms' boundary, so they
             stay when the list is empty or fails (R1.7). */}
         <div data-testid="catalog-most-asked" className="md:col-span-2 lg:col-span-12">
