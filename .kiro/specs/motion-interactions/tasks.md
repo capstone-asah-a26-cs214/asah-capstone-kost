@@ -12,6 +12,7 @@ Setiap tugas satu commit sesudah pemeriksaan M-D lulus. Log, video dan laporan l
 - [x] 4. Beri tanggapan buka-tutup chat, giliran pesan, tunggu dan kesalahan. Uji fokus, pengumuman dan pengurangan gerak. R1, R3, R5.
 - [x] 5. Terapkan respons panel untuk navigasi, segmen, simpan, dialog, pemberitahuan, salin dan hasil laporan. Uji keyboard, keadaan gagal, cetak dan pengurangan gerak. R1, R4, R5.
 - [x] 6. Kecilkan JS awal pencarian agar umpan balik juga memenuhi batas terhadap rilis lama yang diukur. Pertahankan ikon, bentuk GET, validasi dan hasil kosong. Uji utilitas URL dan aset tanpa skrip. R2, R5.2–3, R6.2.
+- [x] 7. Hapus gerak otomatis dan pengamat bagian dari detail kamar setelah TBT HP melampaui batas. Pertahankan reaksi kontrol dan galeri manual. Uji halaman publik, lalu ulangi gerbang dengan metode yang sama. R2.3–4, R5, R6.2.
 
 ## Gerbang penutupan
 

@@ -34,6 +34,8 @@ Disetujui sekaligus oleh pemilik repo melalui /goal, 15 Desember 2026, tanpa tin
 
 ## Pembuktian
 
+**[asumsi]** Hasil lokal awal pada `eaaa432` menunjukkan median TBT detail kamar HP 157 ms, dari 41,5 ms. Dua tugas panjang tidak teratribusi ke skrip tertentu. Sesuai R6.2, lepaskan efek otomatis berprioritas terendah di rute itu. Fasilitas dan lokasi detail langsung diam tanpa memasang pengamat masuk bagian. Pertahankan kendali foto, fokus, respons tekan dan status. Beranda serta Biaya dan aturan tetap memakai pengamat untuk bagian terpilih.
+
 Jalankan irama M-D, termasuk unit untuk utilitas baru. Playwright memakai build standalone dan emulator demo. Periksa pengaturan gerak dengan gaya terhitung pada kontrol, isi baru dan elemen semu. Periksa perubahan keadaan saat diam, navigasi tanpa skrip, fokus, pesan langsung, gagal, kecepatan ketukan, cetak, lebar, masuk sekali dan entri `layout-shift`. Rekam tiap alur utama pada 360 dan 1280 px di luar repo.
 
 Ikuti [cara ukur Lighthouse](../../../docs/testing/lighthouse.md) dengan profil kosong, enam kamar simulasi dan empat FAQ. Bandingkan median tiga putaran per rute dan mode, termasuk TBT dan LCP mentah. **[asumsi]** Next.js 16.4.6 tidak mencetak kolom JS di terminal. Jumlahkan ukuran gzip per chunk unik dari keluaran build `.next` berdasarkan skrip awal HTML, cocokkan juga manifes rute. Batas kenaikan 5.000 byte. Ukur lokal sebelum dan sesudah dengan skrip sama. Di produksi pembandingnya bagian 14 untuk `/` dan `/kamar/B-16`, dengan seluruh POST dan beacon diblokir.

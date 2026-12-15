@@ -23,6 +23,7 @@ const MAPS_BUTTON_CLASS = `${publicButtonClass({ variant: "outline", size: "md" 
 type Props = {
   site: SiteInfo;
   className?: string;
+  enterOnScroll?: boolean;
   // public-redesign design.md 6.4: the 16:7 desktop map of the catalogue band.
   wideMap?: boolean;
 };
@@ -30,7 +31,7 @@ type Props = {
 // public-figma-v4 Task 14 (design.md 9.1 (a)): the room page dropped its
 // two-column desktop variant; the card stacks title, address, and map with
 // its button on every page.
-export function SiteLocation({ site, className, wideMap = false }: Props) {
+export function SiteLocation({ site, className, wideMap = false, enterOnScroll = false }: Props) {
   const point = site.mapLocation;
   const mapSource: MapPreviewSource | null = site.mapsEmbedUrl
     ? { provider: "google", embedUrl: site.mapsEmbedUrl }
@@ -53,7 +54,7 @@ export function SiteLocation({ site, className, wideMap = false }: Props) {
   return (
     <section
       id={LOCATION_ANCHOR}
-      data-motion-section=""
+      data-motion-section={enterOnScroll ? "" : undefined}
       aria-labelledby="site-location-title"
       data-testid="site-location"
       className={`md:scroll-mt-20 rounded-[20px] bg-surface p-5 shadow-card${className ? ` ${className}` : ""}`}

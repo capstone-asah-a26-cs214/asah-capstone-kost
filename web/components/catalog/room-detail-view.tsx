@@ -290,7 +290,6 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, knowSlot }: P
 
       {/* Facilities as chips on the page ground with a blue check. */}
       <section
-        data-motion-section=""
         aria-labelledby="facilities-title"
         className="order-4 space-y-3 rounded-[20px] bg-surface p-5 shadow-card lg:order-none lg:col-span-6 lg:col-start-1 lg:row-start-4 lg:space-y-4 lg:self-stretch lg:p-6"
       >

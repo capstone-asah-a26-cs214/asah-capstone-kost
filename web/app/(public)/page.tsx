@@ -127,6 +127,7 @@ export default async function CatalogPage({
           site={site}
           wideMap
           className={homeFaqShown ? "md:col-span-2 lg:col-span-6 lg:col-start-1" : "md:col-span-2 lg:col-span-12"}
+          enterOnScroll
         />
         <HomeFaq entries={faqEntries} className="md:col-span-2 lg:col-span-6 lg:col-start-7" />
         <SurveyInvite
