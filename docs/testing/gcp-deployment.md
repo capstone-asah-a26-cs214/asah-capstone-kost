@@ -1205,6 +1205,34 @@ Izin tertulis pemilik repo, 15 Desember 2026: push fast-forward commit `4396510`
 
 Bukti lokal tersimpan di `F:\kost-scratch\sticky-kamar\` (`before-*.png`, `after-*.png`, `metrics-before.json`, `metrics-after.json`, `log-tsc.txt`, `log-lint.txt`, `log-test-all.txt`, `log-test-e2e.txt`, `log-predeploy.txt`, `log-deploy.txt`, `prod-00041-metrics.json`, `prod-00041-*.png`, dan `log-00041-post-smoke.json`). Berkas env tetap di luar repo.
 
+### Rilis lapisan header publik dan perataan kartu beranda panel untuk kost-web (15 Desember 2026)
+
+Izin tertulis pemilik repo, 15 Desember 2026: push fast-forward commit `2d8f0e9` (`fix(web): keep the header above page content and align the dashboard cards`) dan deploy hanya `kost-web` ke `kost-umik-susi`, region `asia-southeast2`. `kost-ml` tetap pada `kost-ml-00020-xmn`. Tidak ada perubahan kontrak API, IAM, Firestore, atau Storage.
+
+| Layanan | Sumber | Revisi setelah rilis | Target rollback |
+| --- | --- | --- | --- |
+| `kost-web` | `main` pada `2d8f0e9` | **`kost-web-00042-9db`**, 100% trafik (`latestRevision=true`) | `kost-web-00041-l5n`, tidak dipakai |
+
+#### Persiapan dan deploy
+
+1. Gerbang lokal sebelum push (`F:\kost-scratch\header-panel\`): `tsc` dan `lint` 0 (`log-tsc.txt`, `log-lint.txt`); `npm run test:all` lulus (`log-test-all.txt`: unit `137/137` / `2.168` test, emulator `52/52` / `853` test, 0 crash `0xC0000409`); `npm run test:e2e` lulus penuh pada putaran pascaperbaikan (`log-test-e2e.txt`: `598/598` test, 15,4 menit; putaran pertama menemukan selisih 8 px pada tinggi 4 kartu beranda karena `space-y-2` pada `StatusBoxes` masih berlaku saat `lg:contents`, lalu diperbaiki menjadi `max-lg:space-y-2 lg:contents`). Perbandingan lokal sebelum/sesudah (`metrics-before.json` vs `metrics-after.json`) memastikan di `1280×800` tombol kepala `"Tanya chatbot"` dan `"Tanya pengelola"` selalu menjadi elemen teratas (`elementFromPoint`) saat halaman kamar digulir, keempat kartu beranda panel memiliki selisih tepi atas `0 px` dan selisih tinggi `0 px` (`y=123,5`, `h=200`), `"30 hari terakhir"` selalu terlihat, `<details>` `"Keterangan"` dapat dibuka/ditutup tanpa JS, dan tampilan `360 px` tetap identik (`cardHeight=186 px`, keterangan terbuka otomatis).
+2. `git push origin main` maju fast-forward `723288d..2d8f0e9`.
+3. Sebelum deploy, revisi aktif `kost-web-00041-l5n` melayani `100%` trafik dengan `latestRevision=True`. Ke-13 variabel env disalin apa adanya ke `F:\kost-scratch\header-panel\deploy-env.yaml` (UTF-8 tanpa BOM, `ROUND_TRIP_IDENTICAL=True`, `EMULATOR_VARS=0`, `KOST_ADDRESS` posisi 38 `U+002D` / `0` `?`). Pemeriksaan `predeploy-check.ps1 -Service web` menghasilkan **`ALL_PASS=True`** (`HEAD=2d8f0e9`, `UPLOAD_COUNT=558`, `FORBIDDEN=0`, `DIRTY_SERVICE=0`, `WEB_ENV_LOCAL_ABSENT=True`).
+4. Deploy 5c dari folder `web/` (`--source .`, SA `kost-web@kost-umik-susi.iam.gserviceaccount.com`, `--memory 1Gi`, `--max-instances 2`, `--env-vars-file`, `--quiet`, tanpa `--allow-unauthenticated`) selesai `DEPLOY_EXIT=0` (`3 menit 3 detik`), membuat revisi **`kost-web-00042-9db`** yang langsung melayani `100%` trafik (`latestRevision=True`).
+5. Pemeriksaan `describe` dan `get-iam-policy` pascadeploy memastikan `kost-web-00042-9db` aktif pada `100%` trafik, 13 hash env identik (`NAMES_SAME=True`, `VALUES_SAME=True`, `EMULATOR_VARS=0`), dan kebijakan IAM tetap satu binding `roles/run.invoker` untuk `allUsers`.
+
+#### Uji asap produksi (`kost-web-00042-9db`)
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Kesehatan dan akses | `/health` `200` (`status=ok`, `service=kost-web`); `/pengelola` tanpa sesi `307` ke `/pengelola/masuk`. |
+| Halaman kamar `/kamar/B-16` di `1280×800` | `200`; saat digulir (`scrollY=466`) sehingga tombol kartu kamar tepat di belakang kepala halaman, `header` `sticky` `zIndex=30` berlatar `rgb(255, 255, 255)`, `whatsapp-bar` `zIndex=auto`, dan `elementFromPoint` pada titik tengah `header-chatbot-button` maupun `header-whatsapp-link` mengembalikan tombol header itu sendiri. |
+| `/` dan `/biaya-dan-aturan` di `1280×800` | Keduanya `200`; saat digulir (`scrollY=423` dan `scrollY=320`), kedua tombol kepala halaman tetap berada di atas seluruh konten (`isHeaderBtn=true`). |
+| Batas uji tanpa tulis data | `navigator.sendBeacon` dinonaktifkan dan seluruh permintaan non-GET diblokir (`3` `POST /api/visits` diblokir); 0 penulisan ke database produksi. |
+| Log revisi baru (`logging read`) | `87` entri, **`0 ERROR`**, **`0 WARNING`**, **`0 HTTP 5xx`**, **`0 ConfigError`**, `4 MaxListenersExceededWarning` (sama seperti rilis sebelumnya). |
+
+Bukti lokal tersimpan di `F:\kost-scratch\header-panel\` (`before-*.png`, `after-*.png`, `metrics-before.json`, `metrics-after.json`, `log-tsc.txt`, `log-lint.txt`, `log-test-all.txt`, `log-test-e2e.txt`, `log-predeploy.txt`, `log-deploy.txt`, `prod-00042-metrics.json`, `prod-00042-room-1280-scroll.png`, dan `log-00042-post-smoke.json`). Berkas env tetap di luar repo.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
