@@ -1147,6 +1147,35 @@ Rollback atau pengalihan trafik dengan `--to-revisions <nama-revisi>=100` mengun
 
 Bukti lokal tersimpan di `F:\kost-scratch\gap-katalog\` (`log-before-env.txt`, `log-predeploy.txt`, `log-deploy.txt`, `log-after-deploy-check.txt`, `log-update-traffic.txt`, `log-after-traffic-check.txt`, `log-prod-smoke.txt`, `prod-00039-metrics.json`, `prod-00039-1280.png`, dan `log-00039-post-smoke.json`). Berkas env tetap di luar repo.
 
+### Rilis ikon chatbot dan akordeon Biaya & aturan untuk kost-web (15 Desember 2026)
+
+Izin tertulis pemilik repo, 15 Desember 2026: push fast-forward commit `be823be` (`feat(web): bot icon for the chatbot and one open fee question at a time`) dan deploy hanya `kost-web` ke `kost-umik-susi`, region `asia-southeast2`. `kost-ml` tetap pada `kost-ml-00020-xmn`. Tidak ada perubahan kontrak API, IAM, Firestore, atau Storage.
+
+| Layanan | Sumber | Revisi setelah rilis | Target rollback |
+| --- | --- | --- | --- |
+| `kost-web` | `main` pada `be823be` | **`kost-web-00040-956`**, 100% trafik (`latestRevision=true`) | `kost-web-00039-zwb`, tidak dipakai |
+
+#### Persiapan dan deploy
+
+1. Gerbang lokal sebelum push (`F:\kost-scratch\bot-faq\`): `tsc` dan `lint` 0 (`log-tsc.txt`, `log-lint.txt`); `npm run test:all` lulus di putaran pertama (`log-test-all.txt`: unit `137/137` / `2.166` test, emulator `52/52` / `853` test, 0 crash `0xC0000409`); `npm run test:e2e` lulus di putaran pertama (`log-test-e2e.txt`: `596/596` test, 15,3 menit). Perbandingan lokal sebelum/sesudah (`metrics-before.json` vs `metrics-after.json`) memastikan tata letak `360 px` tidak berubah selain ikon.
+2. `git push origin main` maju fast-forward `ff5085f..be823be`.
+3. Sebelum deploy, revisi aktif `kost-web-00039-zwb` melayani `100%` trafik dengan `latestRevision=True`. Ke-13 variabel env disalin apa adanya ke `F:\kost-scratch\bot-faq\deploy-env.yaml` (UTF-8 tanpa BOM, `ROUND_TRIP_IDENTICAL=True`, `EMULATOR_VARS=0`, `KOST_ADDRESS` posisi 38 `U+002D` / `0` `?`). Pemeriksaan `predeploy-check.ps1 -Service web` menghasilkan **`ALL_PASS=True`** (`HEAD=be823be`, `UPLOAD_COUNT=558`, `FORBIDDEN=0`, `DIRTY_SERVICE=0`, `WEB_ENV_LOCAL_ABSENT=True`).
+4. Deploy 5c dari folder `web/` (`--source .`, SA `kost-web@kost-umik-susi.iam.gserviceaccount.com`, `--memory 1Gi`, `--max-instances 2`, `--env-vars-file`, `--quiet`, tanpa `--allow-unauthenticated`) selesai `DEPLOY_EXIT=0` (`3 menit 26 detik`), membuat revisi **`kost-web-00040-956`** yang langsung melayani `100%` trafik (`latestRevision=True`).
+5. Pemeriksaan `describe` dan `get-iam-policy` pascadeploy memastikan `kost-web-00040-956` aktif pada `100%` trafik, 13 hash env identik (`NAMES_SAME=True`, `VALUES_SAME=True`, `EMULATOR_VARS=0`), dan kebijakan IAM tetap satu binding `roles/run.invoker` untuk `allUsers`.
+
+#### Uji asap produksi (`kost-web-00040-956`)
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Kesehatan dan akses | `/health` `200` (`status=ok`, `service=kost-web`); `/pengelola` tanpa sesi `307` ke `/pengelola/masuk`. |
+| Tampilan `/` di `360×800` | `200`, 1 `<h1>`, `scrollWidth=360`; `header-chatbot-icon` dan peluncur memakai `BotIcon` (`data-icon="bot"`), tombol bilah bawah `"Tanya pengelola"` tetap `MessageIcon` (`data-icon="message"`). |
+| Tampilan `/` di `1280×800` | `200`, 1 `<h1>`, `scrollWidth=1280`; tombol kepala `"Tanya chatbot"`, peluncur, kepala panel chat, dan avatar bot memakai `BotIcon`; `"Tanya pengelola"` di kepala dan ajakan survei tetap `MessageIcon`. |
+| Akordeon `"Biaya & aturan"` | Kelima `<details>` membawa `name="home-faq"`: membuka pertanyaan ke-1 lalu ke-2 otomatis menutup ke-1 (`[false, true, false, false, false]`), dan mengeklik ulang ke-2 menutup semuanya (`[false, false, false, false, false]`). |
+| Batas uji tanpa tulis data | `navigator.sendBeacon` dinonaktifkan dan seluruh permintaan non-GET diblokir (`POST /api/chat/warmup` diblokir); 0 penulisan ke database produksi. |
+| Log revisi baru (`logging read`) | `60` entri, **`0 ERROR`**, **`0 WARNING`**, **`0 HTTP 5xx`**, **`0 ConfigError`**, `4 MaxListenersExceededWarning` (sama seperti rilis sebelumnya). |
+
+Bukti lokal tersimpan di `F:\kost-scratch\bot-faq\` (`before-*.png`, `after-*.png`, `metrics-before.json`, `metrics-after.json`, `log-tsc.txt`, `log-lint.txt`, `log-test-all.txt`, `log-test-e2e.txt`, `log-before-env.txt`, `log-predeploy.txt`, `log-deploy.txt`, `log-after-deploy-check.txt`, `log-prod-smoke.txt`, `prod-00040-metrics.json`, `prod-00040-*.png`, dan `log-00040-post-smoke.json`). Berkas env tetap di luar repo.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
