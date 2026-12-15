@@ -12,7 +12,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
-import { ChevronRightIcon, ClockIcon, CloseIcon, ImageIcon, MessageIcon, SendIcon } from "@/components/ui/icons";
+import { BotIcon, ChevronRightIcon, ClockIcon, CloseIcon, ImageIcon, MessageIcon, SendIcon } from "@/components/ui/icons";
 import { publicButtonClass } from "./public-button";
 import {
   CHAT_CLOSE_ARIA_LABEL,
@@ -217,7 +217,7 @@ function BotAvatar() {
       aria-hidden="true"
       className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong"
     >
-      <MessageIcon className="h-3.5 w-3.5 shrink-0" />
+      <BotIcon className="h-4 w-4 shrink-0" />
     </span>
   );
 }
@@ -617,7 +617,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
             <CloseIcon className="h-6 w-6 shrink-0" />
           ) : (
             <>
-              <MessageIcon className="h-6 w-6 shrink-0" />
+              <BotIcon className="h-6 w-6 shrink-0" />
               <span className="hidden text-[14px] leading-5 font-semibold whitespace-nowrap lg:inline">
                 {CHAT_WIDGET_TITLE}
               </span>
@@ -648,7 +648,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
                 aria-hidden="true"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/[0.18] text-surface"
               >
-                <MessageIcon className="h-5 w-5 shrink-0" />
+                <BotIcon className="h-5 w-5 shrink-0" />
               </span>
               <h2 id={titleId} className="truncate text-[16px] leading-6 font-semibold text-surface">
                 {CHAT_WIDGET_TITLE}

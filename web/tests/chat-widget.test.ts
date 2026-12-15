@@ -226,6 +226,23 @@ describe("ChatWidget in the public style (public-redesign R9)", () => {
   it("has no accent fill, accent text, or accent edge anywhere (R9.4, R2.2)", () => {
     expect(source).not.toMatch(/(^|[\s:"`])(bg|text|border|ring)-accent/);
   });
+
+  it("uses BotIcon for chatbot controls and keeps MessageIcon for WhatsApp links (15 December 2026)", () => {
+    expect(source).toMatch(/function BotAvatar\(\)[\s\S]*?<BotIcon /);
+    expect(source).toMatch(/data-testid="chat-widget-toggle"[\s\S]*?<BotIcon /);
+    expect(source).toMatch(/data-testid="chat-widget-header"[\s\S]*?<BotIcon /);
+    expect(source).toMatch(/data-testid="chat-whatsapp-link"[\s\S]*?<MessageIcon /);
+    const openBtn = stripComments(
+      readFileSync(path.join(webRoot, "components", "catalog", "open-chat-button.tsx"), "utf8"),
+    );
+    expect(openBtn).toContain("<BotIcon");
+    expect(openBtn).not.toContain("MessageIcon");
+    const header = stripComments(
+      readFileSync(path.join(webRoot, "components", "catalog", "catalog-header.tsx"), "utf8"),
+    );
+    expect(header).toMatch(/testId="header-chatbot-button"[\s\S]*?showIcon|showIcon[\s\S]*?testId="header-chatbot-button"/);
+    expect(header).toMatch(/data-testid="header-whatsapp-link"[\s\S]*?<MessageIcon /);
+  });
 });
 
 // Spec chatbot-conversation (contract 0.11): WhatsApp, badges, and pills per reply type.

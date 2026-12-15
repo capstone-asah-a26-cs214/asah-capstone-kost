@@ -91,8 +91,8 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **4.1** WHERE lebar layar `< 768 px`, THE kepala SHALL memuat kotak ikon rumah biru, nama kost, baris lokasi berikon pin dengan teks lokasi yang sudah tampil sekarang (`KOST_CITY`, `web/lib/server/site.ts`; tanpa alamat atau nama perumahan baru di kode) **[turunan FV3]**, dan tombol ikon chatbot bulat 44 px.
-- **4.2** WHERE lebar layar `>= 1024 px`, THE kepala SHALL menjadi navigasi Figma: logo dan nama, tautan jangkar "Beranda", "Kamar" (`#kamar`), "Lokasi" (`#lokasi`), dan "Biaya & aturan" (`/biaya-dan-aturan`), tombol Garis "Tanya chatbot", dan tombol Garis "Tanya pengelola" (`wa.me` dengan templat umum) **[turunan FV1]**.
+- **4.1** WHERE lebar layar `< 768 px`, THE kepala SHALL memuat kotak ikon rumah biru, nama kost, baris lokasi berikon pin dengan teks lokasi yang sudah tampil sekarang (`KOST_CITY`, `web/lib/server/site.ts`; tanpa alamat atau nama perumahan baru di kode) **[turunan FV3]**, dan tombol ikon chatbot bulat 44 px (`BotIcon`, revisi 15 Desember 2026).
+- **4.2** WHERE lebar layar `>= 1024 px`, THE kepala SHALL menjadi navigasi Figma: logo dan nama, tautan jangkar "Beranda", "Kamar" (`#kamar`), "Lokasi" (`#lokasi`), dan "Biaya & aturan" (`/biaya-dan-aturan`), tombol Garis "Tanya chatbot" (`BotIcon`, revisi 15 Desember 2026), dan tombol Garis "Tanya pengelola" (`MessageIcon`, `wa.me` dengan templat umum) **[turunan FV1]**.
 - **4.3** THE tombol chatbot di kepala SHALL hanya dirender bila `ML_BASE_URL` terisi dan JavaScript aktif (perilaku `open-chat-button.tsx` sekarang), dan kliknya memakai antrean `public-redesign` R13.1.
 - **4.4** IF nomor WhatsApp tidak dikonfigurasi, THEN THE tombol "Tanya pengelola" SHALL tidak dirender dan keterangan `WHATSAPP_MISSING_NOTE` dipakai seperti sekarang.
 - **4.5** THE tautan "Lewati ke isi utama" SHALL tetap menjadi elemen fokus pertama di setiap halaman publik.
@@ -189,9 +189,9 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **11.1** WHERE Q6 disetujui, THE Beranda SHALL memuat bagian "Biaya & aturan" berisi akordeon `<details>`/`<summary>` dari entri FAQ terverifikasi (HP 3 entri, desktop 5 entri, urutan sama dengan `/biaya-dan-aturan`) **[turunan FV6]**, dan tautan "Lihat semua" ke `/biaya-dan-aturan`.
+- **11.1** WHERE Q6 disetujui, THE Beranda SHALL memuat bagian "Biaya & aturan" berisi akordeon `<details>`/`<summary>` dari entri FAQ terverifikasi (HP 3 entri, desktop 5 entri, urutan sama dengan `/biaya-dan-aturan`) **[turunan FV6]**, dan tautan "Lihat semua" ke `/biaya-dan-aturan`. *(Revisi 15 Desember 2026: seluruh `<details>` di bagian ini SHALL memakai atribut HTML `name` yang sama (`name="home-faq"`) tanpa JavaScript tambahan maupun state React, sehingga paling banyak satu pertanyaan terbuka pada satu waktu, membuka pertanyaan lain menutup yang sebelumnya, dan pertanyaan terbuka tetap dapat ditutup.)*
 - **11.2** THE seluruh baris `<summary>` SHALL bisa diklik dengan tinggi minimal 44 px; ikon plus/chevron 28 px di Figma hanya hiasan.
-- **11.3** WHEN JavaScript mati, THE akordeon SHALL tetap bisa dibuka (elemen HTML bawaan).
+- **11.3** WHEN JavaScript mati, THE akordeon SHALL tetap bisa dibuka dan perilaku satu terbuka sekaligus (`name="home-faq"`) tetap bekerja (elemen HTML bawaan).
 - **11.4** IF FAQ gagal dibaca atau tidak ada entri terverifikasi, THEN THE bagian itu SHALL tidak dirender.
 
 ## Requirement 12 — Ajakan survei
@@ -246,13 +246,13 @@ Acceptance criteria:
 - **15.4** THE gelembung sapaan dan semua gelembung SHALL membungkus teks pada lebar 360 px (Figma `45:57` memotong sapaan).
 - **15.5** THE tombol tutup di kepala SHALL minimal 44 × 44 px (Figma 36 px).
 - **15.6** THE kartu "Kamar terkait" SHALL mengikuti jawaban Q2. Usulan bawaan: tautan per kode kamar ke `/kamar/{code}` bergaya kartu Figma (`45:133`) dengan ikon foto, kode, dan panah, tanpa foto, tipe, ukuran, atau harga, karena klien hanya menerima `room_codes`.
-- **15.7** THE avatar bot 28 px SHALL tampil di setiap pesan bot (hiasan, `aria-hidden`) (Q8).
+- **15.7** THE avatar bot 28 px SHALL tampil di setiap pesan bot (hiasan, `aria-hidden`, memakai `BotIcon` sejak revisi 15 Desember 2026) (Q8).
 - **15.8** THE pemisah tanggal "Hari ini" SHALL tidak dibuat, karena pesan tidak menyimpan waktu (Q8).
 - **15.9** THE tombol kirim SHALL tetap bisa ditekan saat kolom kosong, supaya pesan `CHAT_EMPTY_MESSAGE_ERROR` tetap muncul, dan hanya nonaktif selama mengirim. Gayanya Lembut saat kolom kosong dan Biru saat berisi (Q9).
 - **15.10** WHEN respons `/api/chat` berstatus 429 dengan `error.code` `RATE_LIMITED` atau `CHAT_DAILY_LIMIT_REACHED`, THE widget SHALL menampilkan pemberitahuan batas bergaya Figma `46:187` (ikon jam, judul, isi `error.message` dari server, tombol Garis WhatsApp umum). Error lain tetap tampil dengan kotak error yang ada, tanpa judul batas (Q10).
 - **15.11** THE kolom tulis SHALL tidak dinonaktifkan setelah batas tercapai, karena perilaku itu baru (Q10).
 - **15.12** WHILE jawaban dimuat, THE status memuat SHALL menampilkan tiga titik beranimasi dan teks `CHAT_LOADING_MESSAGE`. WHERE `prefers-reduced-motion: reduce`, THE titik SHALL diam (Q11).
-- **15.13** THE peluncur SHALL berupa tombol Garis (HP bulat 56 px, desktop pil dengan teks "Tanya chatbot"), naik di atas bilah bawah menempel pada `< 1024 px` sehingga tidak menutupi tombolnya, dan menjadi tombol tutup navy saat panel terbuka (Q12). Peluncur hanya dirender di `/` dan `/biaya-dan-aturan`; di halaman kamar tidak sama sekali (R14.6).
+- **15.13** THE peluncur SHALL berupa tombol Garis (HP bulat 56 px, desktop pil dengan teks "Tanya chatbot"), naik di atas bilah bawah menempel pada `< 1024 px` sehingga tidak menutupi tombolnya, dan menjadi tombol tutup navy saat panel terbuka (Q12). Peluncur hanya dirender di `/` dan `/biaya-dan-aturan`; di halaman kamar tidak sama sekali (R14.6). *(Revisi 15 Desember 2026: peluncur tertutup, kepala panel chat, avatar bot, dan tombol `"Tanya chatbot"` berikon SHALL memakai `BotIcon` (`data-icon="bot"`), sedangkan seluruh `"Tanya pengelola"` dan tautan WhatsApp tetap `MessageIcon`.)*
 - **15.14** IF `ML_BASE_URL` kosong, THEN THE widget, peluncur, dan semua tombol "Tanya chatbot" SHALL tidak dirender.
 - **15.15** IF `kost-ml` mati, timeout, atau jaringan putus, THEN THE widget SHALL menampilkan jawaban cadangan atau error yang ada sekarang dengan tombol WhatsApp umum, dan katalog tetap berfungsi.
 

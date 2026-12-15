@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { MessageIcon } from "@/components/ui/icons";
+import { BotIcon } from "@/components/ui/icons";
 import { requestChatOpen } from "@/lib/chat-open-request";
 
 // Client trigger button for secondary chatbot entry points (desktop/tablet
@@ -31,7 +31,7 @@ export function OpenChatButton({ label, className, showIcon = false, testId, var
   if (variant === "icon") {
     return (
       <button type="button" onClick={requestChatOpen} data-testid={testId} aria-label={label} className={className}>
-        <MessageIcon className="h-5 w-5 shrink-0" />
+        <BotIcon className="h-5 w-5 shrink-0" />
       </button>
     );
   }
@@ -43,7 +43,7 @@ export function OpenChatButton({ label, className, showIcon = false, testId, var
       data-testid={testId}
       className={className}
     >
-      {showIcon && <MessageIcon className="h-4 w-4 shrink-0" />}
+      {showIcon && <BotIcon className="h-[18px] w-[18px] shrink-0" />}
       <span>{label}</span>
     </button>
   );

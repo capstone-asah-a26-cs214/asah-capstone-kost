@@ -41,7 +41,8 @@ export type IconName =
   | "arrow-left"
   | "loading"
   | "bar-chart"
-  | "log-out";
+  | "log-out"
+  | "bot";
 
 type IconProps = { className?: string };
 
@@ -428,6 +429,21 @@ export function LogOutIcon(props: IconProps) {
       <path d="M9 4H5v16h4" />
       <path d="M14 8l4 4-4 4" />
       <path d="M18 12H9" />
+    </Icon>
+  );
+}
+
+// A simple robot head (rounded box, two eyes, and an antenna) for chatbot
+// controls only (docs/tampilan.md, "Ikon", 15 December 2026). All "Tanya
+// pengelola" and WhatsApp controls stay MessageIcon.
+export function BotIcon(props: IconProps) {
+  return (
+    <Icon name="bot" {...props}>
+      <circle cx="12" cy="4" r="1" />
+      <path d="M12 5v3" />
+      <rect x="4" y="8" width="16" height="12" rx="3" />
+      <path d="M9 13v2" />
+      <path d="M15 13v2" />
     </Icon>
   );
 }

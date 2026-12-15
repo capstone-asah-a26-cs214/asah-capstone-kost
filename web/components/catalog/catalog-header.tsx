@@ -119,6 +119,7 @@ async function CatalogHeaderActions() {
           />
           <OpenChatButton
             label={CHAT_WIDGET_TITLE}
+            showIcon
             testId="header-chatbot-button"
             className={`max-md:hidden ${outline}`}
           />

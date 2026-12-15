@@ -1671,3 +1671,130 @@ test.describe("heading order and translate='no' (public-figma-v4 Task 21)", () =
     await expect(page.getByTestId("room-code-plate")).toHaveText("E2E-V4-A");
   });
 });
+
+// 15 December 2026: BotIcon for chatbot controls only (WhatsApp / "Tanya
+// pengelola" stay MessageIcon) and exclusive <details name="home-faq"> in
+// "Biaya & aturan".
+test.describe("chatbot BotIcon and exclusive home-faq accordion (15 December 2026)", () => {
+  test("chatbot controls use BotIcon while 'Tanya pengelola' and WhatsApp stay MessageIcon at 360 px and 1280 px", async ({
+    page,
+  }) => {
+    await seedFaq("survei", "Kapan bisa survei? (uji)");
+
+    // 360 px on /: phone header icon, floating launcher, chat panel header & greeting avatar use BotIcon;
+    // bottom bar "Tanya pengelola", survey invite, and chat WhatsApp fallback stay MessageIcon.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/");
+    await expect(page.getByTestId("header-chatbot-icon")).toBeVisible();
+    await expect(page.getByTestId("chat-widget-toggle")).toBeVisible();
+
+    for (const testId of ["header-chatbot-icon", "chat-widget-toggle"]) {
+      const el = page.getByTestId(testId);
+      await expect(el.locator('svg[data-icon="bot"][aria-hidden="true"]'), testId).toHaveCount(1);
+      await expect(el.locator('svg[data-icon="message"]'), testId).toHaveCount(0);
+    }
+    // 360 px geometry unchanged besides the icon.
+    const headerIconBox = await page.getByTestId("header-chatbot-icon").boundingBox();
+    expect(Math.round(headerIconBox?.width ?? 0)).toBe(44);
+    expect(Math.round(headerIconBox?.height ?? 0)).toBe(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+    for (const locator of [page.getByTestId("home-bar-ask-link"), page.getByTestId("survey-invite").getByRole("link")]) {
+      await expect(locator.locator('svg[data-icon="message"]')).toHaveCount(1);
+      await expect(locator.locator('svg[data-icon="bot"]')).toHaveCount(0);
+    }
+
+    // Open chat panel and verify header icon, greeting avatar, and fallback WhatsApp link icon.
+    await page.getByTestId("chat-widget-toggle").click();
+    const panel = page.getByTestId("chat-widget-panel");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByTestId("chat-widget-header").locator('svg[data-icon="bot"][aria-hidden="true"]')).toHaveCount(1);
+    await expect(panel.getByTestId("chat-widget-header").locator('svg[data-icon="message"]')).toHaveCount(0);
+    await expect(panel.getByTestId("chat-greeting").locator('svg[data-icon="bot"][aria-hidden="true"]')).toHaveCount(1);
+    await panel.getByTestId("chat-input").fill("Berapa harga kamar?");
+    await panel.getByTestId("chat-submit").click();
+    const chatWa = panel.getByTestId("chat-message-assistant").getByTestId("chat-whatsapp-link");
+    await expect(chatWa).toBeVisible();
+    await expect(chatWa.locator('svg[data-icon="message"]')).toHaveCount(1);
+    await expect(chatWa.locator('svg[data-icon="bot"]')).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    // 1280 px on /: desktop header "Tanya chatbot" & launcher pill use BotIcon;
+    // header "Tanya pengelola" and survey invite stay MessageIcon.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    for (const testId of ["header-chatbot-button", "chat-widget-toggle"]) {
+      const el = page.getByTestId(testId);
+      await expect(el).toBeVisible();
+      await expect(el.locator('svg[data-icon="bot"][aria-hidden="true"]'), testId).toHaveCount(1);
+      await expect(el.locator('svg[data-icon="message"]'), testId).toHaveCount(0);
+    }
+    const headerWa = page.getByTestId("header-whatsapp-link");
+    await expect(headerWa.locator('svg[data-icon="message"]')).toHaveCount(1);
+    await expect(headerWa.locator('svg[data-icon="bot"]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
+
+    // Room page: compact (360 px) & desktop (1280 px) chatbot buttons use BotIcon; WhatsApp stays MessageIcon.
+    await page.goto("/kamar/E2E-V4-A");
+    await expect(page.getByTestId("room-chatbot-button").locator('svg[data-icon="bot"]')).toHaveCount(1);
+    await expect(page.getByTestId("whatsapp-button").locator('svg[data-icon="message"]')).toHaveCount(1);
+    await expect(page.getByTestId("whatsapp-button").locator('svg[data-icon="bot"]')).toHaveCount(0);
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect(page.getByTestId("room-chatbot-button-compact").locator('svg[data-icon="bot"]')).toHaveCount(1);
+    await expect(page.getByTestId("whatsapp-button").locator('svg[data-icon="message"]')).toHaveCount(1);
+  });
+
+  test("opening a second home-faq question closes the first, and all can be closed again (with and without JS)", async ({
+    page,
+    browser,
+  }) => {
+    for (const name of ["satu", "dua", "tiga", "empat", "lima"]) await seedFaq("lainnya", `Pertanyaan ${name} (uji)`);
+
+    // Desktop 1280 px with JS
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const faq = page.getByTestId("home-faq");
+    const details = faq.locator("details");
+    const summaries = faq.locator("summary:visible");
+    await expect(summaries).toHaveCount(5);
+    expect(await details.evaluateAll((list) => list.map((d) => d.getAttribute("name")))).toEqual([
+      "home-faq",
+      "home-faq",
+      "home-faq",
+      "home-faq",
+      "home-faq",
+    ]);
+
+    const openStates = () => details.evaluateAll((list) => list.map((d) => (d as HTMLDetailsElement).open));
+    await summaries.nth(0).click();
+    expect(await openStates()).toEqual([true, false, false, false, false]);
+
+    await summaries.nth(1).click();
+    expect(await openStates()).toEqual([false, true, false, false, false]);
+
+    await summaries.nth(1).click();
+    expect(await openStates()).toEqual([false, false, false, false, false]);
+
+    // 360 px without JavaScript: native <details name="home-faq"> still enforces one open at a time.
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+    try {
+      const noJsPage = await context.newPage();
+      await noJsPage.goto("/");
+      const noJsFaq = noJsPage.getByTestId("home-faq");
+      const noJsDetails = noJsFaq.locator("details");
+      const noJsSummaries = noJsFaq.locator("summary:visible");
+      await expect(noJsSummaries).toHaveCount(3);
+      await noJsSummaries.nth(0).click();
+      await expect(noJsDetails.nth(0)).toHaveAttribute("open", "");
+      await noJsSummaries.nth(1).click();
+      await expect(noJsDetails.nth(0)).not.toHaveAttribute("open");
+      await expect(noJsDetails.nth(1)).toHaveAttribute("open", "");
+      await noJsSummaries.nth(1).click();
+      await expect(noJsDetails.nth(1)).not.toHaveAttribute("open");
+      expect(await noJsPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    } finally {
+      await context.close();
+    }
+  });
+});

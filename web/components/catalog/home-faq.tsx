@@ -37,7 +37,7 @@ export function HomeFaq({ entries, className = "" }: { entries: readonly PublicF
       <ul className="space-y-2.5">
         {shown.map((entry, at) => (
           <li key={entry.id} data-testid="home-faq-entry" className={at >= HOME_FAQ_PHONE_COUNT ? "hidden lg:block" : undefined}>
-            <details className="group rounded-2xl border border-card-line bg-surface shadow-card">
+            <details name="home-faq" className="group rounded-2xl border border-card-line bg-surface shadow-card">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[14px] leading-5 font-semibold text-ink [&::-webkit-details-marker]:hidden">
                 <span className="min-w-0 break-words">{entry.question}</span>
                 <span

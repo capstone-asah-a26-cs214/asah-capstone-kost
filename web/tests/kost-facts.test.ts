@@ -120,6 +120,8 @@ describe("HomeFaq (R11.1–R11.4)", () => {
     expect(rows).toEqual(["", "", "", "hidden lg:block", "hidden lg:block"]);
     // The whole summary row is the target, at least 44 px high (R11.2).
     expect(html.match(/<summary class="[^"]*\bmin-h-11\b/g)).toHaveLength(5);
+    // Exclusive HTML accordion: one question open at a time without JS/state.
+    expect(html.match(/<details name="home-faq"/g)).toHaveLength(5);
     expect(html).not.toMatch(/<details[^>]* open/);
     expect(html.indexOf("Pertanyaan a (uji)")).toBeLessThan(html.indexOf("Pertanyaan b (uji)"));
   });
