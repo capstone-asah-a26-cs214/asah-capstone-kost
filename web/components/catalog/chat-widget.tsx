@@ -709,9 +709,9 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
                   role="status"
                   className="flex h-11 gap-2 overflow-hidden"
                 >
-                  <span className="h-11 w-28 animate-pulse rounded-md bg-card-line motion-reduce:animate-none" />
-                  <span className="h-11 w-36 animate-pulse rounded-md bg-card-line motion-reduce:animate-none" />
-                  <span className="h-11 w-24 animate-pulse rounded-md bg-card-line motion-reduce:animate-none" />
+                  <span className="h-11 w-28 rounded-md bg-card-line" />
+                  <span className="h-11 w-36 rounded-md bg-card-line" />
+                  <span className="h-11 w-24 rounded-md bg-card-line" />
                 </div>
               ) : (
                 <SuggestionPills

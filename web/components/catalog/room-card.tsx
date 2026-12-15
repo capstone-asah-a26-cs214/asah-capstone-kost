@@ -66,7 +66,7 @@ export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; 
       data-testid="room-card"
       data-code={room.code}
       data-status={status}
-      className="group flex w-full flex-col gap-3 rounded-[20px] border border-card-line bg-surface p-3 text-ink shadow-card transition-colors hover:border-primary lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-5 xl:grid-cols-[340px_minmax(0,1fr)]"
+      className="room-card group flex w-full flex-col gap-3 rounded-[20px] border border-card-line bg-surface p-3 text-ink shadow-card transition-colors hover:border-primary active:border-primary lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-5 xl:grid-cols-[340px_minmax(0,1fr)]"
     >
       <div className="relative">
         {cover ? (
