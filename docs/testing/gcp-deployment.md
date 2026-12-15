@@ -1116,6 +1116,37 @@ Pemilik repo menyetujui [rancangan v5](../../.kiro/specs/figma-pencarian-dan-pan
 
 Bukti tersimpan di `F:\kost-scratch\figma-fitur-baru\`. Log `t7-git*`, `t7-before`, `t7-predeploy`, `t7-manifest`, `t7-deploy`, `t7-ready*`, `t7-revision`, `t7-pinned`, `t7-startup`, `t7-traffic`, `t7-smoke`, `t7-active` dan `t7-logs` memakai ekstensi `.log`. Berkas env tetap di luar repo.
 
+### Rilis perbaikan celah kolom katalog untuk kost-web (15 Desember 2026)
+
+Izin tertulis pemilik repo, 15 Desember 2026: push fast-forward commit `54e3abc` (`fix(web): let the catalogue columns flow without row gaps`) dan deploy hanya `kost-web` ke `kost-umik-susi`, region `asia-southeast2`, lalu mengalihkan trafik dengan `--to-latest`. `kost-ml` tetap pada `kost-ml-00020-xmn`. Tidak ada perubahan kontrak API, IAM, Firestore, atau Storage.
+
+| Layanan | Sumber | Revisi setelah rilis | Target rollback |
+| --- | --- | --- | --- |
+| `kost-web` | `main` pada `54e3abc` | **`kost-web-00039-zwb`**, 100% trafik (`latestRevision=true`) | `kost-web-00038-s22`, tidak dipakai |
+
+#### Persiapan, deploy, dan pengalihan trafik
+
+1. Gerbang lokal sebelum push (`F:\kost-scratch\gap-katalog\`): `tsc` dan `lint` 0 (`log-tsc.txt`, `log-lint.txt`); `npm run test:all` lulus pada putaran ke-2 (`log-test-all-2.txt`: unit `137/137` / `2.165` test, emulator `52/52` / `853` test, 0 crash `0xC0000409`; putaran ke-1 `log-test-all.txt` mengalami 1 fluktuasi stempel waktu pada `tests/emulator/owner-insights.test.ts`); `npm run test:e2e` lulus penuh pada putaran ke-2 (`log-test-e2e-2.txt`: `594/594` test; putaran ke-1 `log-test-e2e.txt` mengalami 1 fluktuasi dikenal pada `e2e/photo-upload-body.spec.ts:175` status `null`).
+2. `git push origin main` maju fast-forward `0cc72c1..54e3abc`.
+3. Sebelum deploy, revisi aktif `kost-web-00038-s22` melayani `100%` trafik dengan alokasi terikat (*pinned*) ke nama revisi. Ke-13 variabel env disalin apa adanya ke `F:\kost-scratch\gap-katalog\deploy-env.yaml` (UTF-8 tanpa BOM, `ROUND_TRIP_IDENTICAL=True`, `EMULATOR_VARS=0`, `KOST_ADDRESS` posisi 38 `U+002D` / `0` `?`). Pemeriksaan `predeploy-check.ps1 -Service web` menghasilkan **`ALL_PASS=True`** (`HEAD=54e3abc`, `UPLOAD_COUNT=558`, `FORBIDDEN=0`, `DIRTY_SERVICE=0`, `WEB_ENV_LOCAL_ABSENT=True`).
+4. Deploy 5c dari folder `web/` (`--source .`, SA `kost-web@kost-umik-susi.iam.gserviceaccount.com`, `--memory 1Gi`, `--max-instances 2`, `--env-vars-file`, `--quiet`, tanpa `--allow-unauthenticated`) selesai `DEPLOY_EXIT=0` (`3 menit 19 detik`) dan membuat revisi **`kost-web-00039-zwb`** (`Ready=True`, 13 hash env identik, `EMULATOR_VARS=0`, IAM identik). Karena trafik masih terikat ke `kost-web-00038-s22`, revisi baru tertahan di `0%` trafik.
+5. Atas izin tertulis tambahan pemilik repo, `gcloud run services update-traffic kost-web --region asia-southeast2 --to-latest --project kost-umik-susi` dijalankan (`UPDATE_TRAFFIC_EXIT=0`). Pemeriksaan `describe` dan `get-iam-policy` sesudahnya memastikan `kost-web-00039-zwb` menerima `100%` trafik dengan `latestRevision=True`, 13 hash env identik (`NAMES_SAME=True`, `VALUES_SAME=True`), dan kebijakan IAM tetap satu binding `roles/run.invoker` untuk `allUsers`.
+
+#### Uji asap produksi (`kost-web-00039-zwb`)
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Kesehatan dan akses | `/health` `200` (`status=ok`, `service=kost-web`); `/pengelola` tanpa sesi `307` ke `/pengelola/masuk`. |
+| Tata letak `/` di `1280×800` | `200`, 1 `<h1>`, 0 gulir mendatar (`scrollWidth=1280`), 1 kartu kamar tersedia + 20 petak status + 4 kartu "Kenapa di sini". Jarak vertikal "Info kosong" → "Kenapa di sini" = **`24 px`**, jarak daftar kamar → "Status 20 kamar" = **`24 px`**, selisih dasar kedua kolom = **`33 px`**, jarak ke "Paling banyak ditanyakan" = **`64 px`**. |
+| Batas uji tanpa tulis data | `navigator.sendBeacon` dinonaktifkan dan seluruh permintaan non-GET/beacon diblokir (`1` `POST /api/visits` diblokir); 0 penulisan ke database produksi. |
+| Log revisi baru (`logging read`) | `10` entri, **`0 ERROR`**, **`0 WARNING`**, **`0 HTTP 5xx`**, **`0 ConfigError`**, `0 MaxListenersExceededWarning`. |
+
+#### Pelajaran operasional (penguncian trafik `--to-revisions`)
+
+Rollback atau pengalihan trafik dengan `--to-revisions <nama-revisi>=100` mengunci (*pin*) alokasi trafik Cloud Run ke nama revisi tertentu, sehingga deploy berikutnya (`gcloud run deploy`) tetap membuat revisi baru pada `0%` trafik dan tidak otomatis mengambil alih trafik. Setelah rollback selesai dan masalah diperbaiki, kembalikan alokasi trafik dengan `--to-latest` agar deploy berikutnya otomatis melayani `100%` trafik.
+
+Bukti lokal tersimpan di `F:\kost-scratch\gap-katalog\` (`log-before-env.txt`, `log-predeploy.txt`, `log-deploy.txt`, `log-after-deploy-check.txt`, `log-update-traffic.txt`, `log-after-traffic-check.txt`, `log-prod-smoke.txt`, `prod-00039-metrics.json`, `prod-00039-1280.png`, dan `log-00039-post-smoke.json`). Berkas env tetap di luar repo.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
