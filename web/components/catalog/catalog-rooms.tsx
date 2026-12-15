@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { connection } from "next/server";
 import { ChevronRightIcon, ClockIcon, MessageIcon } from "@/components/ui/icons";
 import { roomsInfoCountText, sortCatalogRooms } from "@/lib/catalog";
@@ -226,7 +225,11 @@ export async function CatalogRooms({
           className="space-y-2 rounded-2xl border border-card-line bg-surface p-5 text-ink"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-soft">
-            <Image src={emptySearchIcon} width={18} height={18} unoptimized alt="" />
+            <span
+              aria-hidden="true"
+              className="h-[18px] w-[18px] bg-contain bg-no-repeat"
+              style={{ backgroundImage: `url("${emptySearchIcon.src}")` }}
+            />
           </span>
           <p className="text-[15px] leading-[22px] font-semibold">{FILTER_EMPTY_TEXT}</p>
           <p className="text-[13px] leading-5 text-ink-2">Coba hapus salah satu saringan atau lihat semua kamar.</p>

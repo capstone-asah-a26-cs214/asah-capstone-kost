@@ -1,9 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { ArrowRightIcon, InfoIcon } from "@/components/ui/icons";
-import { catalogSearchHref } from "@/lib/room-filter";
+import { catalogSearchHref } from "@/lib/room-filter-url";
 import {
   catalogQuerySchema, criteriaSchema, INVALID_QUERY, SEARCH_UNAVAILABLE, SEARCH_UNCLEAR,
 } from "@/lib/schemas/catalog-search";
@@ -89,7 +88,11 @@ export function CatalogSearch() {
       </h2>
       <div className="flex items-center gap-2">
         <div className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-control-line px-3 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink">
-          <Image src={searchIcon} width={20} height={20} unoptimized alt="" className="hidden shrink-0 md:block" />
+          <span
+            aria-hidden="true"
+            className="hidden h-5 w-5 shrink-0 bg-contain bg-no-repeat md:block"
+            style={{ backgroundImage: `url("${searchIcon.src}")` }}
+          />
           <label className="sr-only" htmlFor="catalog-query">Kebutuhan kamar</label>
           <div className="relative min-w-0 flex-1">
             <input

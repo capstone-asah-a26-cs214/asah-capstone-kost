@@ -11,6 +11,7 @@ Setiap tugas satu commit sesudah pemeriksaan M-D lulus. Log, video dan laporan l
 - [x] 3. Tambahkan isyarat pencarian, kartu, galeri, navigasi dan masuk bagian terpilih. Uji utilitas, fokus, layanan gagal, masuk sekali dan CLS. R1, R2, R5.
 - [x] 4. Beri tanggapan buka-tutup chat, giliran pesan, tunggu dan kesalahan. Uji fokus, pengumuman dan pengurangan gerak. R1, R3, R5.
 - [x] 5. Terapkan respons panel untuk navigasi, segmen, simpan, dialog, pemberitahuan, salin dan hasil laporan. Uji keyboard, keadaan gagal, cetak dan pengurangan gerak. R1, R4, R5.
+- [x] 6. Kecilkan JS awal pencarian agar umpan balik juga memenuhi batas terhadap rilis lama yang diukur. Pertahankan ikon, bentuk GET, validasi dan hasil kosong. Uji utilitas URL dan aset tanpa skrip. R2, R5.2–3, R6.2.
 
 ## Gerbang penutupan
 
