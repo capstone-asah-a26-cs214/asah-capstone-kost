@@ -217,6 +217,7 @@ Keputusan M-A dan M-B, 15 Desember 2026. Semua durasi berasal dari `:root` di `w
 - Saat gerak dikurangi atau dicetak, semua durasi menjadi nol. Panah tetap menunjukkan keadaan buka-tutup. Teks tunggu tetap muncul selama permintaan berjalan. Cetak Ringkasan dan poster tetap A4.
 - Pada kartu, hanya label "Lihat kamar" yang bergeser. Di galeri, titik aktif mengikuti pilihan foto dan gulir manual. Pada pencarian, teks tunggu, pesan gagal dan kepala hasil diberi isyarat singkat. Jangkar memandu ke judul bagian. Jawaban FAQ tetap memakai `details` bawaan.
 - Satu `IntersectionObserver` mengamati petak status, lokasi dan FAQ Beranda, fasilitas halaman kamar, serta kelompok biaya dan aturan. Setelah pertama terlihat, pengamatan tiap bagian berhenti. Lewati bagian yang sejak awal sudah tampak, dituju langsung, atau memiliki fokus keyboard.
+- Chat terbuka dengan perubahan opasitas tanpa menggeser isian. Saat ditutup, panel hilang langsung dan fokus kembali. Hanya giliran terbaru sejak panel dibuka dan peringatan yang mendapat isyarat masuk. Tiga titik bergerak satu kali lalu diam, sementara teks tunggu tetap ada.
 
 ## Ikon
 

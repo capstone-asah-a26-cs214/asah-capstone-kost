@@ -338,6 +338,22 @@ html:has([data-panel-save-bar]) {
       }
     }
 
+    /* Keep the full-screen dialog and the focused input in place. The
+       launcher regains its normal colours as soon as the dialog closes. */
+    [data-chat-panel] {
+      animation: chat-open var(--motion-enter) var(--motion-ease);
+    }
+    @keyframes chat-open {
+      from {
+        opacity: 0.82;
+      }
+    }
+    [data-chat-launcher][aria-expanded="true"] > svg,
+    [data-chat-new],
+    [data-chat-panel] [role="alert"] {
+      animation: feedback-in var(--motion-base) var(--motion-ease);
+    }
+
     /* The waiting text lasts for the request. The dots move just once. */
     .chat-dot {
       animation: chat-dot var(--motion-enter) var(--motion-ease);

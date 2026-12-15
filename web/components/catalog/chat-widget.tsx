@@ -245,7 +245,10 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
   const mounted = useIsClient();
   const isMobile = useMediaQuery("(max-width: 767px)");
   const isCompact = useMediaQuery("(max-width: 1023px)");
-  const [isOpen, setIsOpen] = useState(false);
+  // Remember the length of the conversation on open. Mounting the panel
+  // again must not replay the entrance of a previous exchange.
+  const [turnsAtOpen, setTurnsAtOpen] = useState<number | null>(null);
+  const isOpen = turnsAtOpen !== null;
   const [barOffsetPx, setBarOffsetPx] = useState(DEFAULT_BAR_OFFSET_PX);
 
   const [draft, setDraft] = useState("");
@@ -310,12 +313,12 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
   const openPanel = useCallback(() => {
     const active = document.activeElement;
     openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
-    setIsOpen(true);
+    setTurnsAtOpen(turnSeqRef.current);
     triggerWarmup();
   }, [triggerWarmup]);
 
   const closePanel = useCallback(() => {
-    setIsOpen(false);
+    setTurnsAtOpen(null);
     window.requestAnimationFrame(() => {
       if (launcherRef.current) {
         launcherRef.current.focus();
@@ -633,6 +636,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
+          data-chat-panel=""
           data-testid="chat-widget-panel"
           style={panelStyle}
           className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-surface md:inset-auto md:right-4 md:h-auto md:w-[380px] md:rounded-2xl md:border md:border-card-line md:shadow-[0_12px_32px_rgb(30_42_43/0.16)] lg:right-6"
@@ -728,10 +732,11 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
                 data-testid="chat-messages"
                 className="space-y-3"
               >
-                {turns.map((turn) => {
+                {turns.map((turn, index) => {
+                  const fresh = index >= turnsAtOpen && index >= turns.length - 2;
                   if (turn.role === "user") {
                     return (
-                      <li key={turn.id} data-testid="chat-message-user" className="flex justify-end">
+                      <li key={turn.id} data-chat-new={fresh || undefined} data-testid="chat-message-user" className="flex justify-end">
                         <div className={`max-w-[85%] min-w-0 rounded-2xl rounded-br-sm bg-primary px-3.5 py-2.5 text-surface ${BUBBLE_TEXT}`}>
                           <p className="max-w-[70ch] whitespace-pre-wrap">{turn.content}</p>
                         </div>
@@ -745,6 +750,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
                   return (
                     <li
                       key={turn.id}
+                      data-chat-new={fresh || undefined}
                       data-testid="chat-message-assistant"
                       data-reply-type={turn.replyType}
                       className="grid grid-cols-[28px_minmax(0,1fr)] gap-x-2 gap-y-2"
