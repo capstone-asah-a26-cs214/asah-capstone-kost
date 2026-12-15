@@ -171,7 +171,7 @@ export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; 
               </>
             )}
           </p>
-          <span data-testid="card-go" className={publicButtonClass({ variant: "soft", size: "md" })}>
+          <span data-testid="card-go" className={`room-action ${publicButtonClass({ variant: "soft", size: "md" })}`}>
             {ROW_LINK_LABEL}
           </span>
         </div>

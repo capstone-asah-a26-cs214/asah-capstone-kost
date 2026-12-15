@@ -8,6 +8,7 @@ import { JsonLd } from "@/components/catalog/json-ld";
 import { LoadingLine, PageStateCard } from "@/components/catalog/page-state-card";
 import { RoomDetailPage } from "@/components/catalog/room-detail-view";
 import { RoomKnowSection } from "@/components/catalog/room-know";
+import { SectionEntries } from "@/components/catalog/section-entries";
 import { SimilarRoomsSection } from "@/components/catalog/similar-rooms";
 import { BACK_TO_CATALOG_LABEL } from "@/lib/not-found-text";
 import { getConfig } from "@/lib/server/config";
@@ -135,6 +136,7 @@ async function RoomDetail({ params }: Props) {
           </Suspense>
         }
       />
+      <SectionEntries key={room.code} />
     </>
   );
 }

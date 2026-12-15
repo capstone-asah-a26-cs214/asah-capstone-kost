@@ -7,6 +7,7 @@ import { CatalogFooter } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { LoadingLine, PageStateCard } from "@/components/catalog/page-state-card";
 import { PublicFaqView } from "@/components/catalog/public-faq-view";
+import { SectionEntries } from "@/components/catalog/section-entries";
 import { VisitTracker } from "@/components/catalog/visit-tracker";
 import { FAQ_PUBLIC_ROUTE, FAQ_PUBLIC_TITLE, type PublicFaqEntry } from "@/lib/schemas/faq";
 import { getConfig } from "@/lib/server/config";
@@ -102,5 +103,10 @@ async function FaqPageContent() {
     throw error;
   }
 
-  return <PublicFaqView entries={entries} site={getSiteInfo()} />;
+  return (
+    <>
+      <PublicFaqView entries={entries} site={getSiteInfo()} />
+      <SectionEntries />
+    </>
+  );
 }

@@ -139,7 +139,7 @@ export function RoomGallery({ code, photos }: Props) {
                       aria-label={`Foto ${index + 1} dari ${total}`}
                       aria-current={isCurrent ? "true" : undefined}
                       data-testid="gallery-dot"
-                      className="-my-2.5 inline-flex h-11 w-6 items-center justify-center rounded-full"
+                      className="photo-dot -my-2.5 inline-flex h-11 w-6 items-center justify-center rounded-full"
                     >
                       <span
                         className={`h-2 w-2 rounded-full transition-colors ${
@@ -188,6 +188,7 @@ export function RoomGallery({ code, photos }: Props) {
                 <a
                   href={`#${photoAnchor(index)}`}
                   onClick={() => setActiveIndex(index)}
+                  aria-current={isCurrent ? "true" : undefined}
                   data-testid="gallery-thumb"
                   className={`block h-16 w-20 overflow-hidden rounded-xl border transition-colors lg:h-24 lg:w-full ${
                     isCurrent

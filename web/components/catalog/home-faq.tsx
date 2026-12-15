@@ -20,7 +20,7 @@ export function HomeFaq({ entries, className = "" }: { entries: readonly PublicF
   if (entries === null || entries.length === 0) return null;
   const shown = entries.slice(0, HOME_FAQ_DESKTOP_COUNT);
   return (
-    <section data-testid="home-faq" aria-labelledby="home-faq-title" className={`space-y-3 ${className}`}>
+    <section data-testid="home-faq" aria-labelledby="home-faq-title" className={`space-y-3 ${className}`} data-motion-section="">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <h2 id="home-faq-title" className="text-[20px] leading-7 font-semibold text-ink">
           {HOME_FAQ_TITLE}

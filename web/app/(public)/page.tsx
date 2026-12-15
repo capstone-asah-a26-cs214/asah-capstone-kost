@@ -11,6 +11,7 @@ import { HomeBottomBar } from "@/components/catalog/home-bottom-bar";
 import { HomeFaq } from "@/components/catalog/home-faq";
 import { HomeJsonLd } from "@/components/catalog/home-json-ld";
 import { MostAskedLoading, MostAskedRooms, readMostAsked } from "@/components/catalog/most-asked-rooms";
+import { SectionEntries } from "@/components/catalog/section-entries";
 import { SiteLocation } from "@/components/catalog/site-location";
 import { pickSurveyEntry, SurveyInvite } from "@/components/catalog/survey-invite";
 import { startingMonthlyPrice } from "@/lib/catalog";
@@ -136,6 +137,7 @@ export default async function CatalogPage({
         <Suspense fallback={null}>
           <CatalogShare className="md:col-span-2 lg:col-span-12" />
         </Suspense>
+        <SectionEntries />
       </main>
       <HomeBottomBar
         startingPrice={startingPrice}

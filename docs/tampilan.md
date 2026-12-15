@@ -215,6 +215,8 @@ Keputusan M-A dan M-B, 15 Desember 2026. Semua durasi berasal dari `:root` di `w
 - Sorot berlaku hanya di `(hover: hover)`, termasuk varian `hover:` Tailwind. Tekan berlaku juga pada layar sentuh. Fokus langsung memakai garis v4. Warna, batas dan bayangan mengikuti token yang ada. Pilihan dan hasil tetap dinyatakan lewat nama, teks, ikon atau keadaan bawaan.
 - Hanya `transform` dan `opacity` untuk gerak. Jangan mengubah geometri alur, menggerakkan H1, banner atau foto pertama. Bagian terpilih di bawah layar boleh muncul sekali, maksimal 8 px. Tanpa JavaScript, isi tidak menunggu kelas animasi. Tidak ada parallax atau putaran otomatis.
 - Saat gerak dikurangi atau dicetak, semua durasi menjadi nol. Panah tetap menunjukkan keadaan buka-tutup. Teks tunggu tetap muncul selama permintaan berjalan. Cetak Ringkasan dan poster tetap A4.
+- Pada kartu, hanya label "Lihat kamar" yang bergeser. Di galeri, titik aktif mengikuti pilihan foto dan gulir manual. Pada pencarian, teks tunggu, pesan gagal dan kepala hasil diberi isyarat singkat. Jangkar memandu ke judul bagian. Jawaban FAQ tetap memakai `details` bawaan.
+- Satu `IntersectionObserver` mengamati petak status, lokasi dan FAQ Beranda, fasilitas halaman kamar, serta kelompok biaya dan aturan. Setelah pertama terlihat, pengamatan tiap bagian berhenti. Lewati bagian yang sejak awal sudah tampak, dituju langsung, atau memiliki fokus keyboard.
 
 ## Ikon
 

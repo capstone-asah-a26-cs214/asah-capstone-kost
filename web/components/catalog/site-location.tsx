@@ -53,6 +53,7 @@ export function SiteLocation({ site, className, wideMap = false }: Props) {
   return (
     <section
       id={LOCATION_ANCHOR}
+      data-motion-section=""
       aria-labelledby="site-location-title"
       data-testid="site-location"
       className={`md:scroll-mt-20 rounded-[20px] bg-surface p-5 shadow-card${className ? ` ${className}` : ""}`}

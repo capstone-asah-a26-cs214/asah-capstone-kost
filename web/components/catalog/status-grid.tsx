@@ -46,6 +46,7 @@ export function StatusGrid({ rooms, className = "" }: { rooms: readonly GridRoom
   return (
     <section
       id={STATUS_GRID_ANCHOR}
+      data-motion-section=""
       aria-labelledby="status-grid-title"
       data-testid="status-grid"
       className={`scroll-mt-20 space-y-4 rounded-[20px] border border-card-line bg-surface p-4 shadow-card md:p-5 ${className}`}

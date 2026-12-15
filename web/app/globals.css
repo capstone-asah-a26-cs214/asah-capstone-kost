@@ -188,26 +188,60 @@ html:has([data-panel-save-bar]) {
   }
 }
 
-/* Keep the closed chat launcher clear of both search forms. At 1440 px
-   the labelled launcher already fits beside the card. */
+/* Anchor the launcher at a constant point and use a static translation to
+   place its right edge. Neither its size nor its position is interpolated
+   when the search forms enter or leave the viewport. */
 @media (width < 90rem) {
+  body:has(#catalog-search-card) [data-chat-launcher][aria-expanded="false"] {
+    left: calc(100% - 16px);
+    right: auto;
+    translate: -100% 0;
+
+    /* Give the 24px glyph a stable slot. The extra 12px of the larger
+       phone button belongs to its padding, not the drawing. */
+    & > svg {
+      box-sizing: content-box;
+    }
+    @media (width < 48rem) {
+      & > svg {
+        padding: 6px;
+      }
+    }
+    @media (width >= 64rem) {
+      left: calc(100% - 24px);
+      width: max-content;
+      /* Split the existing 20px inset between the button and icon. */
+      padding-inline-start: 15px;
+      & > svg {
+        padding-inline-start: 5px;
+      }
+    }
+  }
+
   body:has(#catalog-search-card[data-in-view]) [data-chat-launcher][aria-expanded="false"] {
-    right: 4px;
+    /* The 44px button uses the same bottom slot as the 56px button. */
+    margin-bottom: 12px;
+    translate: calc(12px - 100%) 12px;
     width: 44px;
     height: 44px;
     padding-inline: 0;
 
+    & > svg {
+      padding: 0;
+    }
     & > span {
       display: none;
     }
 
     @media (width >= 48rem) {
+      margin-bottom: 0;
+      translate: calc(12px - 100%) 0;
       width: 56px;
       height: 56px;
     }
 
     @media (width >= 64rem) {
-      right: 24px;
+      translate: -100% 0;
     }
   }
 }
@@ -260,6 +294,48 @@ html:has([data-panel-save-bar]) {
     }
     details[name="home-faq"][open] > summary [data-icon="plus"] {
       transform: rotate(45deg);
+    }
+
+    /* Only the action label moves. Neither the card nor its photo moves. */
+    .room-action {
+      transition: transform var(--motion-fast) var(--motion-ease);
+    }
+    @media (hover: hover) {
+      .room-card:hover .room-action {
+        transform: translateX(2px);
+      }
+    }
+    .room-card:active .room-action {
+      transform: scale(0.98);
+    }
+    .photo-dot[aria-current="true"] > span {
+      transform: scale(1.2);
+    }
+
+    /* The result and its count stay together. No animation on individual
+       rows, the main title, the opening banner or the gallery images. */
+    form[aria-labelledby="catalog-query-title"] :is([role="status"]:not(:empty), [role="alert"]),
+    #kamar > [data-filtered],
+    #kamar:target > div:not([data-filtered]) > #all-rooms-title,
+    [data-motion-section]:target h2,
+    details[name="home-faq"][open] > p {
+      animation: feedback-in var(--motion-base) var(--motion-ease);
+    }
+    @keyframes feedback-in {
+      from {
+        transform: translateY(3px);
+        opacity: 0.82;
+      }
+    }
+
+    [data-motion-section="entered"] {
+      animation: section-in var(--motion-enter) var(--motion-ease);
+    }
+    @keyframes section-in {
+      from {
+        transform: translateY(8px);
+        opacity: 0.8;
+      }
     }
 
     /* The waiting text lasts for the request. The dots move just once. */

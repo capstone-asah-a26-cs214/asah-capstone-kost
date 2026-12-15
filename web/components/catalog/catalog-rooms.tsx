@@ -191,7 +191,7 @@ export async function CatalogRooms({
           under the title on the left, never at the right end of a
           full-width list, where the fixed chat launcher covered it at
           1280x800 (docs/testing/public-figma-v4.md). */}
-      <div className="flex flex-col items-start gap-y-0.5">
+      <div data-filtered={active || undefined} className="flex flex-col items-start gap-y-0.5">
         <h2 id="all-rooms-title" className="text-[22px] leading-[30px] font-semibold text-ink lg:text-[26px] lg:leading-9">
           {active ? FILTERED_LIST_TITLE : AVAILABLE_LIST_TITLE}
         </h2>

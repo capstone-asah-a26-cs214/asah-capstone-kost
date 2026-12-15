@@ -192,6 +192,7 @@ export function PublicFaqView({ entries, site }: Props) {
             {groups.map((group) => (
               <section
                 key={group.topic}
+                data-motion-section=""
                 id={`topik-${group.topic}`}
                 aria-labelledby={`heading-${group.topic}`}
                 data-testid="faq-topic-group"
