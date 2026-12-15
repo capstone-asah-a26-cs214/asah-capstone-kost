@@ -197,4 +197,13 @@ describe("side column and band (R6.4, R6.5)", () => {
     expect(faqView).toContain('data-testid="faq-topic-nav"');
     expect(faqView).not.toContain("lg:sticky");
   });
+
+  it("keeps the sticky public header above main content (z-30) and clears WhatsappBar z-index on desktop (15 December 2026)", () => {
+    const header = read("components", "catalog", "catalog-header.tsx");
+    expect(header).toContain("sticky top-0 z-30 border-b border-card-line bg-surface");
+    expect(header).not.toContain("md:static");
+
+    const bar = read("components", "catalog", "whatsapp-bar.tsx");
+    expect(bar).toContain("lg:static lg:z-auto");
+  });
 });

@@ -89,7 +89,7 @@ Sejak 11 Desember 2026, bilah gelap di atas dan deretan tombol pintasan di ringk
 
 ### Kartu "Klik WhatsApp"
 
-Kartu **Klik WhatsApp** menunjukkan berapa kali tombol WhatsApp di katalog ditekan calon penghuni dalam 30 hari terakhir, dengan tanggal awal dan akhirnya, misalnya "7 klik tombol WhatsApp di katalog, 30 hari terakhir (…–…)". Di bawahnya tertulis `"Klik dari sesi pengelola tidak dihitung. Ini bukan jumlah penyewa."` Angkanya sama dengan jumlah klik di halaman Indikator (bagian 13). Bila data klik sedang tidak bisa dibaca, kartu menulis `"Jumlah klik WhatsApp belum bisa dimuat."` tanpa angka, dan bagian ringkasan lain tetap tampil.
+Kartu **Klik WhatsApp** menunjukkan berapa kali tombol WhatsApp di katalog ditekan calon penghuni dalam 30 hari terakhir. Di HP, keterangan lengkap langsung terlihat: tanggal awal dan akhirnya, misalnya "7 klik tombol WhatsApp di katalog, 30 hari terakhir (…–…)", serta `"Klik dari sesi pengelola tidak dihitung. Ini bukan jumlah penyewa."` Di laptop atau layar lebar, kartu sejajar dengan tiga kotak status dan selalu menampilkan `"30 hari terakhir"`; ketuk **Keterangan** untuk membuka rentang tanggal lengkap dan catatan tersebut. Angkanya sama dengan jumlah klik di halaman Indikator (bagian 13). Bila data klik sedang tidak bisa dibaca, kartu menulis `"Jumlah klik WhatsApp belum bisa dimuat."` tanpa angka, dan bagian ringkasan lain tetap tampil.
 
 ### Kartu "Perlu perhatian"
 

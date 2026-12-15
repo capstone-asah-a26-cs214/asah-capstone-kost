@@ -6,7 +6,7 @@ import { RecentRoomsCard } from "@/components/dashboard/recent-rooms-card";
 import { SignOutButton } from "@/components/panel/sign-out-button";
 import { COUNTS_CAPTION, draftCountText, NEW_ROOM_PATH, NO_CATALOG_ROOMS_TEXT } from "@/components/rooms/room-list";
 import { buttonClass } from "@/components/ui/button-class";
-import { CheckIcon, InfoIcon, LockIcon, MessageIcon, PlusIcon } from "@/components/ui/icons";
+import { CheckIcon, ChevronRightIcon, InfoIcon, LockIcon, MessageIcon, PlusIcon } from "@/components/ui/icons";
 import { buildAttentionItems } from "@/lib/panel-attention";
 import { formatWibDate, formatWibDateTime, ROOM_STATUS_LABELS } from "@/lib/room-format";
 import type { RoomStatus } from "@/lib/schemas/room";
@@ -50,10 +50,19 @@ export const COMPUTED_TIME_LABEL = "Angka dihitung";
 export const NO_ACTIVE_ROOMS_TEXT = NO_CATALOG_ROOMS_TEXT;
 export const ADD_ROOM_TEXT = "Tambah kamar";
 
-// panel-figma-v4 R7.3 ([turunan PF19]): the "Klik WhatsApp" card.
+// panel-figma-v4 R7.3 ([turunan PF19]; revised 15 December 2026): the "Klik
+// WhatsApp" card. From 1024 px it aligns with the three status boxes in one
+// equal-height row, keeping the short period visible and placing the long date
+// range and disclaimer inside a native <details> "Keterangan" (open below
+// 1024 px via CSS ::details-content without JS).
 export const WHATSAPP_CLICKS_TITLE = "Klik WhatsApp";
 export const WHATSAPP_CLICKS_NOTE = "Klik dari sesi pengelola tidak dihitung. Ini bukan jumlah penyewa.";
 export const WHATSAPP_CLICKS_FAILED_TEXT = "Jumlah klik WhatsApp belum bisa dimuat.";
+export const WHATSAPP_CLICKS_DETAILS_LABEL = "Keterangan";
+
+export function whatsappClicksShortPeriodText(period: WhatsappClickTotal["period"]): string {
+  return `${period.days} hari terakhir`;
+}
 
 export function whatsappClicksPeriodText(period: WhatsappClickTotal["period"]): string {
   return `klik tombol WhatsApp di katalog, ${period.days} hari terakhir (${formatWibDate(period.start)}–${formatWibDate(period.end)})`;
@@ -75,11 +84,11 @@ const CARD_CLASS = "rounded-2xl border border-card-line bg-surface";
 
 function StatusBoxes({ summary }: { summary: DashboardSummary }) {
   return (
-    <section aria-labelledby="room-counts-title" className="space-y-2 lg:col-span-3">
-      <h2 id="room-counts-title" className="text-[13px] text-ink-3">
+    <section aria-labelledby="room-counts-title" className="max-lg:space-y-2 lg:contents">
+      <h2 id="room-counts-title" className="text-[13px] text-ink-3 lg:col-span-4 lg:row-start-1">
         {COUNTS_CAPTION}
       </h2>
-      <dl className="grid grid-cols-3 gap-2 lg:gap-4">
+      <dl className="grid grid-cols-3 gap-2 lg:col-span-3 lg:row-start-2 lg:gap-4">
         {STATUS_ORDER.map((status) => {
           const { className, Icon } = STATUS_TILE[status];
           return (
@@ -102,7 +111,7 @@ function StatusBoxes({ summary }: { summary: DashboardSummary }) {
           );
         })}
       </dl>
-      <p data-testid="draft-count" className="text-[13px] text-ink-2">
+      <p data-testid="draft-count" className="text-[13px] text-ink-2 lg:col-span-4 lg:row-start-3">
         {draftCountText(summary.catalog.drafts)}
       </p>
     </section>
@@ -116,28 +125,43 @@ function WhatsappClicksCard({ clicks }: { clicks: Settled<WhatsappClickTotal> })
     <section
       aria-labelledby="whatsapp-clicks-title"
       data-testid="whatsapp-clicks-card"
-      className={`${CARD_CLASS} flex items-start gap-3 p-4 lg:flex-col lg:p-5`}
+      className={`${CARD_CLASS} flex items-start gap-3 p-4 lg:col-start-4 lg:row-start-2 lg:flex-col lg:gap-0 lg:p-5`}
     >
-      <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong">
-        <MessageIcon className="h-5 w-5" />
+      <span
+        aria-hidden="true"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong lg:mb-2 lg:h-9 lg:w-9"
+      >
+        <MessageIcon className="h-5 w-5 lg:h-4 lg:w-4" />
       </span>
-      <div className="min-w-0">
+      <div className="min-w-0 lg:w-full">
         {clicks.ok ? (
           <p data-testid="whatsapp-clicks-total" className="text-[28px] leading-9 font-bold text-ink">
             {clicks.value.total}
           </p>
         ) : null}
-        <h2 id="whatsapp-clicks-title" className="text-[15px] leading-[22px] font-semibold text-ink">
+        <h2 id="whatsapp-clicks-title" className="text-[15px] leading-[22px] font-semibold text-ink lg:mt-1">
           {WHATSAPP_CLICKS_TITLE}
         </h2>
         {clicks.ok ? (
           <>
-            <p data-testid="whatsapp-clicks-period" className="text-[13px] leading-[18px] text-ink-2">
-              {whatsappClicksPeriodText(clicks.value.period)}
+            <p data-testid="whatsapp-clicks-short-period" className="hidden text-[13px] leading-[18px] text-ink-2 lg:block">
+              {whatsappClicksShortPeriodText(clicks.value.period)}
             </p>
-            <p data-testid="whatsapp-clicks-note" className="mt-1 text-[13px] leading-[18px] text-ink-2">
-              {WHATSAPP_CLICKS_NOTE}
-            </p>
+            <details data-testid="whatsapp-clicks-details" className="whatsapp-clicks-details group lg:-mb-2.5 lg:open:mb-0">
+              <summary
+                data-testid="whatsapp-clicks-summary"
+                className="hidden min-h-11 cursor-pointer list-none items-center gap-1 rounded-md text-[13px] leading-[18px] font-semibold text-primary hover:text-primary-strong lg:inline-flex [&::-webkit-details-marker]:hidden"
+              >
+                {WHATSAPP_CLICKS_DETAILS_LABEL}
+                <ChevronRightIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+              </summary>
+              <p data-testid="whatsapp-clicks-period" className="text-[13px] leading-[18px] text-ink-2">
+                {whatsappClicksPeriodText(clicks.value.period)}
+              </p>
+              <p data-testid="whatsapp-clicks-note" className="mt-1 text-[13px] leading-[18px] text-ink-2">
+                {WHATSAPP_CLICKS_NOTE}
+              </p>
+            </details>
           </>
         ) : (
           <p role="alert" data-testid="whatsapp-clicks-failed" className="text-[13px] leading-[18px] text-error-ink">
@@ -184,7 +208,7 @@ export function DashboardView({
         </Link>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-4 lg:items-start">
+      <div className="grid gap-4 lg:grid-cols-4 lg:items-stretch lg:gap-x-4 lg:gap-y-2">
         <StatusBoxes summary={summary} />
         <WhatsappClicksCard clicks={extras.whatsappClicks} />
       </div>

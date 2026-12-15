@@ -15,10 +15,12 @@ import {
   STATUS_TIME_LABEL,
   TOTAL_LABEL,
   TOTAL_NOTE,
+  WHATSAPP_CLICKS_DETAILS_LABEL,
   WHATSAPP_CLICKS_FAILED_TEXT,
   WHATSAPP_CLICKS_NOTE,
   WHATSAPP_CLICKS_TITLE,
   whatsappClicksPeriodText,
+  whatsappClicksShortPeriodText,
 } from "@/components/dashboard/dashboard-view";
 import { COUNTS_CAPTION, draftCountText } from "@/components/rooms/room-list";
 import { buttonClass } from "@/components/ui/button-class";
@@ -203,12 +205,20 @@ describe("the Klik WhatsApp card (panel-figma-v4 R7.3, R7.5)", () => {
     const html = render(summary());
     expect(html).toContain(`>${WHATSAPP_CLICKS_TITLE}</h2>`);
     expect(byTestId(html, "whatsapp-clicks-total")).toEqual(["7"]);
+    expect(byTestId(html, "whatsapp-clicks-short-period")).toEqual([whatsappClicksShortPeriodText(PERIOD)]);
+    expect(whatsappClicksShortPeriodText(PERIOD)).toBe("30 hari terakhir");
+    expect(html).toContain('data-testid="whatsapp-clicks-details"');
+    expect(html).toContain('data-testid="whatsapp-clicks-summary"');
+    expect(html).toContain(WHATSAPP_CLICKS_DETAILS_LABEL);
     expect(byTestId(html, "whatsapp-clicks-period")).toEqual([whatsappClicksPeriodText(PERIOD)]);
     expect(whatsappClicksPeriodText(PERIOD)).toBe(
       `klik tombol WhatsApp di katalog, 30 hari terakhir (${formatWibDate(PERIOD.start)}–${formatWibDate(PERIOD.end)})`,
     );
     expect(byTestId(html, "whatsapp-clicks-note")).toEqual([WHATSAPP_CLICKS_NOTE]);
     expect(WHATSAPP_CLICKS_NOTE).toContain("Klik dari sesi pengelola tidak dihitung");
+    // Aligns all four top cards in one stretched row from 1024 px.
+    expect(html).toContain("lg:grid-cols-4 lg:items-stretch");
+    expect(html).toContain("lg:contents");
     // Never named renting or interest (CLAUDE.md section 7).
     for (const word of ["disewa", "penyewaan", "peminat", "diminati"]) expect(html).not.toContain(word);
   });

@@ -11,8 +11,11 @@ import { WhatsappButton } from "./whatsapp-button";
 //   above, with the price in blue and "per bulan, {status}" (the status is said
 //   for screen readers too), the soft 48 px chatbot button (only with ML and
 //   JavaScript), and the one blue WhatsApp button.
-// - From 1024 px: static at the foot of the white room card in the sticky right
-//   column, with the 52 px WhatsApp button and the outlined chatbot button.
+// - From 1024 px: static (`lg:static lg:z-auto`) at the foot of the white room
+//   card in the right column, with the 52 px WhatsApp button and the outlined
+//   chatbot button. Clearing `z-20` with `lg:z-auto` stops this flex item in
+//   `room-summary-panel` from forming a stacking context that paints over the
+//   sticky header while scrolling.
 // The data-sticky-bar attribute lets the chat widget measure the bar. The
 // editable-message note (R3.10) was revoked by the repo owner on 3 December
 // 2026; the message itself stays editable and is never sent (R3.3).
@@ -56,7 +59,12 @@ export function WhatsappBar({
     <div
       data-testid="whatsapp-bar"
       data-sticky-bar=""
-      className={`sticky bottom-0 z-20 -mx-5 mt-1 rounded-t-[20px] bg-surface px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(38,69,153,0.12)] md:-mx-6 md:px-6 lg:static lg:mx-0 lg:mt-0 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none${className ? ` ${className}` : ""}`}
+      className={[
+        "sticky bottom-0 z-20 -mx-5 mt-1 rounded-t-[20px] bg-surface px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(38,69,153,0.12)] md:-mx-6 md:px-6 lg:static lg:z-auto lg:mx-0 lg:mt-0 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       {url === null ? (
         <div className="space-y-2.5">

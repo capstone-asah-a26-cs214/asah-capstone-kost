@@ -339,21 +339,61 @@ test.describe("the v4 dashboard cards (panel-figma-v4 R7, R8)", () => {
     // Outside the window: not counted.
     await db().doc(`whatsappClickDays/${wibDay(-30)}`).set({ counts: { "CONTOH-01": 9 }, bySource: { tautan: 9 }, updatedAt: now });
     await signInAsManager(context);
+    await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/pengelola");
     const card = page.getByTestId("whatsapp-clicks-card");
     await expect(card.getByTestId("whatsapp-clicks-total")).toHaveText("7");
     await expect(card.getByRole("heading", { name: "Klik WhatsApp" })).toBeVisible();
+    // Below 1024 px: full period and note stay open directly, without summary or short period.
+    await expect(card.getByTestId("whatsapp-clicks-short-period")).toBeHidden();
+    await expect(card.getByTestId("whatsapp-clicks-summary")).toBeHidden();
+    await expect(card.getByTestId("whatsapp-clicks-period")).toBeVisible();
     await expect(card.getByTestId("whatsapp-clicks-period")).toContainText("klik tombol WhatsApp di katalog, 30 hari terakhir");
+    await expect(card.getByTestId("whatsapp-clicks-note")).toBeVisible();
     await expect(card.getByTestId("whatsapp-clicks-note")).toHaveText(
       "Klik dari sesi pengelola tidak dihitung. Ini bukan jumlah penyewa.",
     );
 
-    // From 1024 px the card is the fourth box of the row of status boxes.
+    // From 1024 px (revised 15 December 2026): all four top cards share one
+    // aligned top edge and equal height (diff <= 1 px); "30 hari terakhir" is
+    // visible while full range and note live inside native <details> "Keterangan".
     await page.setViewportSize({ width: 1280, height: 800 });
-    const box = await card.boundingBox();
-    const available = await page.locator('[data-testid="room-count"][data-status="available"]').boundingBox();
-    expect(Math.abs((box?.y ?? 0) - (available?.y ?? 0))).toBeLessThan(40);
-    expect(box?.x ?? 0).toBeGreaterThan(available?.x ?? 0);
+    await expect(card.getByTestId("whatsapp-clicks-short-period")).toBeVisible();
+    await expect(card.getByTestId("whatsapp-clicks-short-period")).toHaveText("30 hari terakhir");
+    await expect(card.getByTestId("whatsapp-clicks-summary")).toBeVisible();
+    await expect(card.getByTestId("whatsapp-clicks-summary")).toContainText("Keterangan");
+    await expect(card.getByTestId("whatsapp-clicks-period")).toBeHidden();
+    await expect(card.getByTestId("whatsapp-clicks-note")).toBeHidden();
+
+    const boxes = await Promise.all([
+      page.locator('[data-testid="room-count"][data-status="available"]').boundingBox(),
+      page.locator('[data-testid="room-count"][data-status="unconfirmed"]').boundingBox(),
+      page.locator('[data-testid="room-count"][data-status="occupied"]').boundingBox(),
+      card.boundingBox(),
+    ]);
+    for (const b of boxes) expect(b).not.toBeNull();
+    const ys = boxes.map((b) => b!.y);
+    const hs = boxes.map((b) => b!.height);
+    expect(Math.max(...ys) - Math.min(...ys), "top edge alignment across 4 cards").toBeLessThanOrEqual(1);
+    expect(Math.max(...hs) - Math.min(...hs), "equal height across 4 cards").toBeLessThanOrEqual(1);
+    expect(boxes[3]!.x).toBeGreaterThan(boxes[0]!.x);
+
+    // Draft line and total card sit neatly below the four aligned cards.
+    const cardsBottom = Math.max(...boxes.map((b) => b!.y + b!.height));
+    const draftBox = await page.getByTestId("draft-count").boundingBox();
+    const totalBox = await page.getByTestId("room-total").boundingBox();
+    expect(draftBox!.y).toBeGreaterThanOrEqual(cardsBottom);
+    expect(totalBox!.y).toBeGreaterThan(draftBox!.y + draftBox!.height);
+
+    // Clicking "Keterangan" opens the full period and disclaimer without JS.
+    await card.getByTestId("whatsapp-clicks-summary").click();
+    await expect(card.getByTestId("whatsapp-clicks-details")).toHaveAttribute("open", "");
+    await expect(card.getByTestId("whatsapp-clicks-period")).toBeVisible();
+    await expect(card.getByTestId("whatsapp-clicks-period")).toContainText("klik tombol WhatsApp di katalog, 30 hari terakhir");
+    await expect(card.getByTestId("whatsapp-clicks-note")).toBeVisible();
+    await expect(card.getByTestId("whatsapp-clicks-note")).toHaveText(
+      "Klik dari sesi pengelola tidak dihitung. Ini bukan jumlah penyewa.",
+    );
   });
 
   test("says there is nothing to look at when nothing needs the manager (R8.8)", async ({ page, context }) => {

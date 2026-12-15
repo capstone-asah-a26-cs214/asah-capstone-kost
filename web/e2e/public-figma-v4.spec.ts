@@ -1866,4 +1866,90 @@ test.describe("chatbot BotIcon and exclusive home-faq accordion (15 December 202
       await context.close();
     }
   });
+
+  // 15 December 2026: sticky public header always paints above page content
+  // (including the room card's WhatsApp and chatbot buttons in WhatsappBar).
+  test("at 1280 px the sticky header stays above room card buttons and page content on /kamar, /, and /biaya-dan-aturan", async ({
+    page,
+  }) => {
+    await seedFaq("listrik", "Apakah listrik termasuk harga kamar? (uji)");
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    const expectHeaderControlsOnTop = async (label: string) => {
+      const result = await page.evaluate(() => {
+        const header = document.querySelector("header");
+        const headerStyle = header ? getComputedStyle(header) : null;
+        const check = (testId: string) => {
+          const el = document.querySelector(`[data-testid="${testId}"]`);
+          if (!el) return { found: false, isSelf: false, hitTestId: null as string | null };
+          const r = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return {
+            found: true,
+            isSelf: hit === el || el.contains(hit),
+            hitTestId: hit?.closest("[data-testid]")?.getAttribute("data-testid") ?? hit?.tagName ?? null,
+          };
+        };
+        return {
+          position: headerStyle?.position ?? null,
+          bg: headerStyle?.backgroundColor ?? null,
+          chatbot: check("header-chatbot-button"),
+          manager: check("header-whatsapp-link"),
+        };
+      });
+      expect(result.position, label).toBe("sticky");
+      expect(result.bg, label).toBe("rgb(255, 255, 255)");
+      expect(result.chatbot, `${label} chatbot button`).toEqual({
+        found: true,
+        isSelf: true,
+        hitTestId: "header-chatbot-button",
+      });
+      expect(result.manager, `${label} manager button`).toEqual({
+        found: true,
+        isSelf: true,
+        hitTestId: "header-whatsapp-link",
+      });
+    };
+
+    // Room page: scroll so the room card's WhatsApp & chatbot buttons pass directly behind the header.
+    await page.goto("/kamar/E2E-V4-A");
+    await expect(page.getByTestId("whatsapp-button")).toBeVisible();
+    await expect(page.getByTestId("header-chatbot-button")).toBeVisible();
+    await page.evaluate(() => {
+      const btn = document.querySelector('[data-testid="whatsapp-button"]');
+      const header = document.querySelector("header");
+      if (btn && header) {
+        const y = btn.getBoundingClientRect().top + window.scrollY - header.getBoundingClientRect().height / 2 + 10;
+        window.scrollTo(0, Math.max(0, Math.round(y)));
+      }
+    });
+    await expectHeaderControlsOnTop("/kamar/E2E-V4-A (whatsapp-button behind header)");
+
+    await page.evaluate(() => {
+      const btn = document.querySelector('[data-testid="room-chatbot-button"]');
+      const header = document.querySelector("header");
+      if (btn && header) {
+        const y = btn.getBoundingClientRect().top + window.scrollY - header.getBoundingClientRect().height / 2 + 10;
+        window.scrollTo(0, Math.max(0, Math.round(y)));
+      }
+    });
+    await expectHeaderControlsOnTop("/kamar/E2E-V4-A (room-chatbot-button behind header)");
+
+    // Catalogue / : scroll so the search card (relative z-10) passes behind the header.
+    await page.goto("/");
+    await expect(page.getByTestId("header-chatbot-button")).toBeVisible();
+    await expect(page.getByTestId("status-grid")).toBeVisible();
+    await page.evaluate(() => {
+      const search = document.getElementById("catalog-search-card");
+      if (search) window.scrollTo(0, Math.max(0, Math.round(search.getBoundingClientRect().top + window.scrollY - 20)));
+    });
+    await expectHeaderControlsOnTop("/ (search card behind header)");
+
+    // FAQ page: scroll so topic cards pass behind the header.
+    await page.goto("/biaya-dan-aturan");
+    await expect(page.getByTestId("header-chatbot-button")).toBeVisible();
+    await expect(page.getByTestId("faq-topic-group").first()).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 260));
+    await expectHeaderControlsOnTop("/biaya-dan-aturan (scrolled)");
+  });
 });

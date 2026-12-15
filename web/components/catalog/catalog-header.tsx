@@ -12,10 +12,13 @@ import { publicButtonClass } from "./public-button";
 
 // Shared public header (spec public-figma-v4 R4; design.md 6.2, Figma 24:4 and
 // 25:285):
-// - Phone (< 768 px): sticky white header with the blue house box, the kost
-//   name, the city on a pin line, and a round 44 px chatbot icon button
-//   (only with ML_BASE_URL and JavaScript, R4.3). No WhatsApp link here: the
-//   phone reaches the manager through the bottom bar of / (Task 10).
+// - Sticky white header at every width (`sticky top-0 z-30 bg-surface`, above
+//   all page content in <main> and below the chat launcher z-40, chat dialog
+//   z-50, and skip link z-[60]).
+// - Phone (< 768 px): blue house box, kost name, city on a pin line, and a
+//   round 44 px chatbot icon button (only with ML_BASE_URL and JavaScript,
+//   R4.3). No WhatsApp link here: the phone reaches the manager through the
+//   bottom bar of / (Task 10).
 // - From 768 px: two outlined buttons, "Tanya chatbot" (same condition) and
 //   "Tanya pengelola" (general wa.me message). Without WHATSAPP_NUMBER the
 //   manager button is not rendered (R4.4); since public-figma-v4 Task 10 the
@@ -45,7 +48,7 @@ export function CatalogHeader({ context = "catalog", className }: Props) {
 
   return (
     <header
-      className={`sticky top-0 z-20 border-b border-card-line bg-surface md:static${className ? ` ${className}` : ""}`}
+      className={["sticky top-0 z-30 border-b border-card-line bg-surface", className].filter(Boolean).join(" ")}
     >
       <div className="mx-auto flex max-w-[480px] items-center justify-between gap-3 px-5 py-3 md:max-w-[960px] md:px-6 lg:max-w-[1184px] lg:px-8">
         {/* public-redesign R13.7: the kost name underlines on hover. */}

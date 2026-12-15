@@ -177,6 +177,17 @@ html:has([data-panel-save-bar]) {
   }
 }
 
+/* panel-figma-v4 R7.3 (15 December 2026): the "Klik WhatsApp" dashboard card
+   keeps its full period and disclaimer open below 1024 px without JS or
+   duplicated markup, and collapses them behind native <details> "Keterangan"
+   from 1024 px so the four top cards share one aligned row height. */
+@media (max-width: 1023px) {
+  .whatsapp-clicks-details::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+}
+
 /* Keep the closed chat launcher clear of both search forms. At 1440 px
    the labelled launcher already fits beside the card. */
 @media (width < 90rem) {
