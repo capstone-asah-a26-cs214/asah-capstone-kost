@@ -1,7 +1,13 @@
 import { connection } from "next/server";
+import { isHtmlDocument } from "@/components/ui/document-suspense";
 import { getConfig } from "@/lib/server/config";
 import { getSiteInfo } from "@/lib/server/site";
 import { ChatWidget } from "./chat-widget";
+
+// Server scheduling only, independent of motion. Give the catalogue a
+// short head start to flush its readable HTML before optional chat. The
+// header queues clicks until the listener is ready. No client-side wait.
+const CATALOG_FLUSH_BUDGET_MS = 32;
 
 // Server wrapper for the floating public chat widget (spec 11 R4.1,
 // responsive-public R4). Reads ML_BASE_URL on every request (never importing
@@ -15,6 +21,9 @@ export async function CatalogChat({
 } = {}) {
   await connection();
   if (getConfig().mlBaseUrl === null) return null;
+  if (hasStickyBar && (await isHtmlDocument())) {
+    await new Promise<void>((resolve) => setTimeout(resolve, CATALOG_FLUSH_BUDGET_MS));
+  }
   const site = getSiteInfo();
   return (
     <ChatWidget

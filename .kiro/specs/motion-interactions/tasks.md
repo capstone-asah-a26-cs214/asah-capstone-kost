@@ -7,7 +7,7 @@ Disetujui sekaligus oleh pemilik repo melalui /goal, 15 Desember 2026, tanpa tin
 Setiap tugas satu commit sesudah pemeriksaan M-D lulus. Log, video dan laporan lengkap berada di scratchpad pemilik.
 
 - [x] 1. Satukan token, umpan balik kontrol, panah rincian dan batas gerak chat yang berulang. Dokumentasikan gerak dan uji kontrol, cetak serta pengurangan gerak. R1, R3.2, R5.
-- [ ] 2. Pastikan isi yang dikirim server terbaca tanpa JavaScript. Uji GET, rincian, tautan publik dan panel bersesi pada empat ukuran. R1.3, R2, R4.2, R5.2–3.
+- [x] 2. Pastikan isi yang dikirim server terbaca tanpa JavaScript. Uji GET, rincian, tautan publik dan panel bersesi pada empat ukuran. R1.3, R2, R4.2, R5.2–3.
 - [ ] 3. Tambahkan isyarat pencarian, kartu, galeri, navigasi dan masuk bagian terpilih. Uji utilitas, fokus, layanan gagal, masuk sekali dan CLS. R1, R2, R5.
 - [ ] 4. Beri tanggapan buka-tutup chat, giliran pesan, tunggu dan kesalahan. Uji fokus, pengumuman dan pengurangan gerak. R1, R3, R5.
 - [ ] 5. Terapkan respons panel untuk navigasi, segmen, simpan, dialog, pemberitahuan, salin dan hasil laporan. Uji keyboard, keadaan gagal, cetak dan pengurangan gerak. R1, R4, R5.

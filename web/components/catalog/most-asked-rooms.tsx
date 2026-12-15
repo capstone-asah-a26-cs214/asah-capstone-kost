@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { cache } from "react";
 import { ArrowRightIcon, StarIcon } from "@/components/ui/icons";
 import { formatClickPeriod, SIMULATED_SHORT_LABEL } from "@/lib/room-format";
 import { AppError } from "@/lib/server/errors";
@@ -35,16 +36,20 @@ const CARD_CLASS = "space-y-3 rounded-[20px] bg-surface p-5 shadow-card lg:p-6";
 // (R5.1; project-foundation 16.7, 17.4). Firestore out of reach fails this
 // section only, with its own message and never the empty message (R4.2,
 // R4.3); any other error goes on to error.tsx, as for the room list.
-export async function MostAskedRooms() {
+// Start this read alongside the opening on full documents.
+export const readMostAsked = cache(async (): Promise<Props> => {
   await connection();
-  let result: MostAskedResult;
   try {
-    result = await getMostAskedRooms();
+    return { result: await getMostAskedRooms() };
   } catch (error) {
-    if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") return <MostAskedView failed />;
+    if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") return { failed: true };
     throw error;
   }
-  return <MostAskedView result={result} />;
+});
+
+export async function MostAskedRooms() {
+  const props = await readMostAsked();
+  return <MostAskedView {...props} />;
 }
 
 // The loading view sits where the final card goes and keeps a little less

@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { DocumentSuspense as Suspense } from "@/components/ui/document-suspense";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { PosterView } from "@/components/promotion/poster-view";
 import { LoadFailed } from "@/components/rooms/load-failed";

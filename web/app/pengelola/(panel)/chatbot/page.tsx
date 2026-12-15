@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { DocumentSuspense as Suspense } from "@/components/ui/document-suspense";
 import { ChatAnswersView } from "@/components/chat-answers/chat-answers-view";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { LoadFailed } from "@/components/rooms/load-failed";

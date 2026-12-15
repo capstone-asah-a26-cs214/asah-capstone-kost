@@ -7,8 +7,8 @@ import { PriceEstimateCard } from "./price-estimate-card";
 import { RoomPriceContext } from "./room-price-context";
 
 // Async Server Component mounted inside its own <Suspense> boundary on
-// /pengelola/kamar/[code], so a slow or unreachable kost-ml or kostProfile
-// read never blocks editing room status, data, verification, or photos.
+// /pengelola/kamar/[code]. Full documents include the estimate or its
+// fallback for readers without scripts. Streaming clients can load it later.
 export async function RoomPriceEstimateSection({ room }: { room: AdminRoom }) {
   let result: RoomPriceEstimateResult;
   try {

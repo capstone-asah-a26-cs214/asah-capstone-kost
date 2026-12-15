@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { DocumentSuspense as Suspense, isHtmlDocument } from "@/components/ui/document-suspense";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { ActivityControl } from "@/components/rooms/activity-control";
 import { BackToRoomsLink } from "@/components/rooms/back-to-rooms-link";
@@ -23,6 +23,7 @@ import { wibDate } from "@/lib/server/day";
 import { valuesFromRoom } from "@/lib/room-form";
 import { AppError } from "@/lib/server/errors";
 import { getAdminRoom, type AdminRoom } from "@/lib/server/rooms";
+import RoomNotFound from "./not-found";
 
 // /pengelola/kamar/{code}, the edit page of one room (room-management R3 to
 // R8). The session is checked by AdminGate inside Suspense, with a loading
@@ -80,7 +81,10 @@ async function RoomEditSection({ params }: Props) {
     }
     throw error;
   }
-  if (!room) notFound();
+  if (!room) {
+    if (await isHtmlDocument()) return <RoomNotFound />;
+    notFound();
+  }
   // catalog-reach R2.2: the date range from today's WIB date, computed here
   // on the server (AdminGate has already waited for the request).
   const dateRange = availableFromRange(wibDate(new Date()));

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { DocumentSuspense as Suspense } from "@/components/ui/document-suspense";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { FaqManager } from "@/components/panel/faq-manager";
 import { LoadFailed } from "@/components/rooms/load-failed";

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { DocumentSuspense as Suspense, isHtmlDocument } from "@/components/ui/document-suspense";
 import { CatalogFooter } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { JsonLd } from "@/components/catalog/json-ld";
@@ -19,6 +19,7 @@ import type { PublicRoom } from "@/lib/server/rooms";
 import { getSiteInfo, KOST_NAME } from "@/lib/server/site";
 import { MAIN_CONTENT_ID } from "@/lib/skip-link";
 import { appendTrafficSource } from "@/lib/traffic-source";
+import RoomNotFound from "./not-found";
 
 // /kamar/{code}, the room page of the public catalogue (public-catalog R2;
 // project-foundation 18; responsive-public R3). Read from Firestore on every
@@ -46,7 +47,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return buildRoomMetadata(getConfig().publicBaseUrl, room);
 }
 
-export default function RoomPage({ params }: Props) {
+export default async function RoomPage({ params }: Props) {
+  // A missing room also needs a readable way back when a browser cannot
+  // run Next's recovery script. Metadata still handles notFound and noindex.
+  if (await isHtmlDocument()) {
+    const { code } = await params;
+    let missing = false;
+    try {
+      missing = (await loadPublicRoom(code)) === null;
+    } catch (error) {
+      if (!isUnavailable(error)) throw error;
+    }
+    if (missing) return <RoomNotFound />;
+  }
   return (
     <>
       {/* Below 1024 px the gallery comes first, without the header (Task 11);

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { Suspense as Stream } from "react";
+import { DocumentSuspense as Suspense, isHtmlDocument } from "@/components/ui/document-suspense";
 import { CatalogChat } from "@/components/catalog/catalog-chat";
 import { CatalogFooter, CatalogShare } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
@@ -9,7 +10,7 @@ import { CatalogLoading, CatalogRooms } from "@/components/catalog/catalog-rooms
 import { HomeBottomBar } from "@/components/catalog/home-bottom-bar";
 import { HomeFaq } from "@/components/catalog/home-faq";
 import { HomeJsonLd } from "@/components/catalog/home-json-ld";
-import { MostAskedLoading, MostAskedRooms } from "@/components/catalog/most-asked-rooms";
+import { MostAskedLoading, MostAskedRooms, readMostAsked } from "@/components/catalog/most-asked-rooms";
 import { SiteLocation } from "@/components/catalog/site-location";
 import { pickSurveyEntry, SurveyInvite } from "@/components/catalog/survey-invite";
 import { startingMonthlyPrice } from "@/lib/catalog";
@@ -67,19 +68,26 @@ export async function generateMetadata(): Promise<Metadata> {
 // facts, the questions, and the survey invite use the FAQ entries read with
 // the opening.
 
+async function readOpening() {
+  return await Promise.all([
+    readCatalogRooms(),
+    loadPublicKostFacts(),
+    readCatalogFaqEntries(),
+  ]);
+}
+
 export default async function CatalogPage({
   searchParams,
 }: {
   searchParams?: Promise<RawSearchParams>;
 }) {
   await connection();
-  // One read of the rooms (shared with CatalogRooms through loadPublicRooms),
-  // one of the kost profile, and one of the FAQ entries, side by side. Each
-  // turns a failure into its fallback, so the opening always renders.
-  const [rooms, kostFacts, faqEntries] = await Promise.all([
-    readCatalogRooms(),
-    loadPublicKostFacts(),
-    readCatalogFaqEntries(),
+  // Avoid a waterfall on full documents. Leave client navigations free to
+  // stream the independent section as soon as its own data arrives.
+  const html = await isHtmlDocument();
+  const [[rooms, kostFacts, faqEntries]] = await Promise.all([
+    readOpening(),
+    html ? readMostAsked() : null,
   ]);
   const site = getSiteInfo();
   // public-figma-v4 R10.7: no facts at all when the FAQ could not be read.
@@ -94,9 +102,9 @@ export default async function CatalogPage({
   return (
     <>
       <CatalogHeader />
-      <Suspense fallback={null}>
+      <Stream fallback={null}>
         <HomeJsonLd />
-      </Suspense>
+      </Stream>
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto outline-none flex max-w-[480px] flex-col gap-5 px-5 pt-5 pb-12 md:grid md:max-w-[960px] md:grid-cols-2 md:gap-x-6 md:gap-y-6 md:px-6 md:pt-6 lg:max-w-[1184px] lg:grid-cols-12 lg:items-start lg:gap-x-6 lg:gap-y-16 lg:px-8 lg:pt-16 lg:pb-16">
         <CatalogHero
           rooms={rooms}
@@ -135,9 +143,9 @@ export default async function CatalogPage({
         kostName={site.name}
       />
       <CatalogFooter site={site} chatbotEnabled={getConfig().mlBaseUrl !== null} />
-      <Suspense fallback={null}>
+      <Stream fallback={null}>
         <CatalogChat hasStickyBar />
-      </Suspense>
+      </Stream>
     </>
   );
 }

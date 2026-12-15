@@ -14,6 +14,9 @@ import { MAIN_CONTENT_ID, SKIP_TO_MAIN_LABEL } from "@/lib/skip-link";
 // until focused. R13.7: the browser bar takes the white of the header; the
 // manager panel sets no theme colour (R11.4).
 
+// DocumentSuspense waits for the request when rendering readable HTML.
+export const instant = false;
+
 export const viewport: Viewport = {
   themeColor: "#FFFFFF",
 };

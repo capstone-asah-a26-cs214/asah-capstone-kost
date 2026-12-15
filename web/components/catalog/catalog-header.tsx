@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { DocumentSuspense as Suspense } from "@/components/ui/document-suspense";
 import { HomeIcon, MapPinIcon, MessageIcon } from "@/components/ui/icons";
 import { CHAT_WIDGET_TITLE } from "@/lib/chat-text";
 import { FAQ_PUBLIC_ROUTE } from "@/lib/schemas/faq";

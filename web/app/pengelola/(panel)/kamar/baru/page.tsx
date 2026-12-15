@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { DocumentSuspense as Suspense } from "@/components/ui/document-suspense";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { BackToRoomsLink } from "@/components/rooms/back-to-rooms-link";
 import { RoomForm } from "@/components/rooms/room-form";

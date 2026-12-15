@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { DocumentSuspense as Suspense } from "@/components/ui/document-suspense";
 import { IndicatorsView } from "@/components/indicators/indicators-view";
 import { OccupancyCycles } from "@/components/indicators/occupancy-cycles";
 import { ChannelComparisonView } from "@/components/indicators/promotion-channel-insights";

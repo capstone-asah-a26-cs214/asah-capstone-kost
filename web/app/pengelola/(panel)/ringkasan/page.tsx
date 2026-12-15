@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { DocumentSuspense as Suspense } from "@/components/ui/document-suspense";
 import { ActionList, OwnerSummaryView } from "@/components/owner-summary/owner-summary-view";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { DemoSheet } from "@/components/panel/demo-sheet";

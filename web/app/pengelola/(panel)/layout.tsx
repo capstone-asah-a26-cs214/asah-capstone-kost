@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { DocumentSuspense as Suspense } from "@/components/ui/document-suspense";
 import { PanelNav } from "@/components/panel/panel-nav";
 import { StatusNoticeProvider } from "@/components/panel/status-notice";
 import { KOST_NAME } from "@/lib/server/site";
@@ -14,6 +15,9 @@ import { KOST_NAME } from "@/lib/server/site";
 // holds no manager or room data (R5.5, R15.3), so it is safe above AdminGate,
 // and it also shows on the page whose session cannot be checked. The space
 // at the bottom keeps the last control clear of the fixed tabs.
+
+// DocumentSuspense waits for the request when rendering readable HTML.
+export const instant = false;
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },

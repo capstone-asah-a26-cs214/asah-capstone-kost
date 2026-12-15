@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { DocumentSuspense as Suspense } from "@/components/ui/document-suspense";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { PromotionPrioritySection } from "@/components/promotion/promotion-priority";
 import { PromotionPriorityLoading } from "@/components/promotion/promotion-priority-view";

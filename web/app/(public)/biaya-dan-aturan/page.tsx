@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { Suspense as Stream } from "react";
+import { DocumentSuspense as Suspense } from "@/components/ui/document-suspense";
 import { CatalogChat } from "@/components/catalog/catalog-chat";
 import { CatalogFooter } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
@@ -58,9 +59,9 @@ export default function PublicFaqPage() {
       <Suspense fallback={null}>
         <FaqFooter />
       </Suspense>
-      <Suspense fallback={null}>
+      <Stream fallback={null}>
         <CatalogChat />
-      </Suspense>
+      </Stream>
     </>
   );
 }
