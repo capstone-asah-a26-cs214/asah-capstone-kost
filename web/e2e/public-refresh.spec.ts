@@ -731,9 +731,7 @@ test.describe("costs and rules page (R2.3, R5.2)", () => {
       PUBLIC_ACCENT,
     );
     expect(accentInHeader).toBe(0);
-    // public-figma-v4 R4.1: the phone header has the chatbot icon instead of
-    // the WhatsApp link; "Tanya pengelola" shows from 768 px.
-    await expect(page.getByTestId("header-chatbot-icon")).toBeVisible();
+    await expect(header.locator('button, [data-icon="bot"]')).toHaveCount(0);
     await expect(page.getByTestId("header-whatsapp-link")).toBeHidden();
 
     await expect(page.locator('[data-theme="public"] #tanya-pengelola')).toHaveCount(0);
@@ -809,15 +807,14 @@ test.describe("chat widget (R2.2, R2.3, R5.3)", () => {
       await expect.poll(() => launcher.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(WHITE);
       const search = page.getByTestId("catalog-search-card");
       await expect(search).toBeInViewport();
-      await expect.poll(async () => (await launcher.evaluate(look)).size).toEqual([size.width < 768 ? 44 : 56]);
+      await expect.poll(async () => (await launcher.evaluate(look)).size).toEqual([56]);
       const closed = await launcher.evaluate(look);
       expect(closed.color).toBe(BLUE);
       // 1.5 px is drawn as 1 px at a device pixel ratio of 1.
       expect(["1px", "1.5px"]).toContain(closed.borderWidth);
       expect(closed.borderColor).toBe(BLUE);
       expect(closed.boxShadow).not.toBe("none");
-      // v5 keeps a 44 px target beside the narrow phone form. Away from
-      // the card, the ordinary 56 px launcher and desktop label return.
+      // Only the desktop label responds to search visibility.
       await page.getByTestId("site-location").scrollIntoViewIfNeeded();
       await expect(search).not.toBeInViewport();
       await expect.poll(async () => (await launcher.evaluate(look)).size).toEqual([56]);

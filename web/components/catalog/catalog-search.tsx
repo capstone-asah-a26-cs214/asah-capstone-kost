@@ -21,7 +21,7 @@ export function CatalogSearch() {
   const [message, setMessage] = useState("");
 
   // The catalogue streams in separately from the floating chat button.
-  // Only reserve the narrow rail while either search form is on screen.
+  // On narrow desktops the launcher drops its label beside the forms.
   useEffect(() => {
     const card = input.current?.closest("#catalog-search-card");
     if (!card || typeof IntersectionObserver === "undefined") return;
@@ -107,7 +107,7 @@ export function CatalogSearch() {
               className="peer min-h-11 w-full text-base text-ink placeholder:text-transparent focus-visible:outline-none md:placeholder:text-ink-3"
             />
             <span aria-hidden="true" className="pointer-events-none absolute inset-0 hidden items-center truncate text-base text-ink-3 max-md:peer-placeholder-shown:flex">
-              Mis. kamar AC
+              <span>Mis. <span className="max-[22rem]:hidden">kamar </span>AC</span>
             </span>
           </div>
         </div>
@@ -126,10 +126,10 @@ export function CatalogSearch() {
             type="button"
             onClick={fillExample}
             disabled={!ready || pending}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary-soft px-3.5 font-medium text-primary-strong hover:underline"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary-soft px-3.5 font-medium text-primary-strong hover:underline max-[24rem]:px-2.5"
           >
             {EXAMPLE_QUERY}
-            <ArrowRightIcon />
+            <ArrowRightIcon className="h-4 w-4 shrink-0 max-[24rem]:hidden" />
           </button>
         </div>
         <p id="catalog-query-help" className="md:text-right">

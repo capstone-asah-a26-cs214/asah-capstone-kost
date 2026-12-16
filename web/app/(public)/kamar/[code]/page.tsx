@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { DocumentSuspense as Suspense, isHtmlDocument } from "@/components/ui/document-suspense";
+import { RoomStateChat } from "@/components/catalog/catalog-chat";
 import { CatalogFooter } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { JsonLd } from "@/components/catalog/json-ld";
@@ -144,15 +145,18 @@ async function RoomDetail({ params }: Props) {
 // "Muat ulang" link to this same URL and the way back to the catalogue.
 function RoomFailed({ code }: { code: string }) {
   return (
-    <PageStateCard
-      testId="room-failed"
-      alert
-      headingLevel={1}
-      title={ROOM_FAILED_TITLE}
-      body={ROOM_FAILED_BODY}
-      retryHref={`/kamar/${encodeURIComponent(code)}`}
-      back={{ href: "/", label: BACK_TO_CATALOG_LABEL }}
-      className="mt-4 lg:mt-0 lg:max-w-[560px]"
-    />
+    <>
+      <PageStateCard
+        testId="room-failed"
+        alert
+        headingLevel={1}
+        title={ROOM_FAILED_TITLE}
+        body={ROOM_FAILED_BODY}
+        retryHref={`/kamar/${encodeURIComponent(code)}`}
+        back={{ href: "/", label: BACK_TO_CATALOG_LABEL }}
+        className="mt-4 lg:mt-0 lg:max-w-[560px]"
+      />
+      <RoomStateChat />
+    </>
   );
 }

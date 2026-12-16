@@ -971,14 +971,15 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
     await expect(view.getByRole("heading", { level: 1, name: NOT_FOUND_TEXT })).toBeVisible();
     await expect(page.getByRole("banner")).toBeVisible();
     const card = view.getByTestId("room-not-found-card");
-    expect(await card.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+    // The not-found boundary can replace the server card during hydration.
+    // Check the active card and its link after the chat action has mounted.
+    await expect(view.getByRole("button", { name: "Tanya chatbot" })).toBeVisible();
+    await expect(card).toHaveCSS("background-color", WHITE);
     await expect(card.getByRole("link", { name: "Muat ulang" })).toHaveCount(0);
     const back = view.getByRole("link", { name: "Kembali ke katalog" });
     await expect(back).toHaveAttribute("href", "/");
-    expect(await back.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textDecorationLine])).toEqual([
-      PRIMARY_STRONG,
-      "underline",
-    ]);
-    expect(await page.locator("main").count()).toBe(1);
+    await expect(back).toHaveCSS("color", PRIMARY_STRONG);
+    await expect(back).toHaveCSS("text-decoration-line", "underline");
+    await expect(page.locator("main")).toHaveCount(1);
   });
 });

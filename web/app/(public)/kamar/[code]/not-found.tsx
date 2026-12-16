@@ -1,3 +1,4 @@
+import { RoomStateChat } from "@/components/catalog/catalog-chat";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { PageStateCard } from "@/components/catalog/page-state-card";
 import { BACK_TO_CATALOG_LABEL, NOT_FOUND_BODY, NOT_FOUND_TITLE } from "@/lib/not-found-text";
@@ -23,6 +24,7 @@ export default function RoomNotFound() {
           body={NOT_FOUND_BODY}
           back={{ href: "/", label: BACK_TO_CATALOG_LABEL }}
         />
+        <RoomStateChat />
       </main>
     </>
   );

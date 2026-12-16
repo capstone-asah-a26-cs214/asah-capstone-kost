@@ -1,7 +1,7 @@
 import { OPEN_CHATBOT_EVENT } from "./chat-text";
 
 // A request to open the chat panel from a secondary "Tanya chatbot" button
-// (header, "Ada pertanyaan?" card, room page) can come before the chat
+// (footer or room page) can come before the chat
 // widget has mounted and attached its listener: the buttons hydrate in their
 // own Suspense boundaries, the widget in another, and a window event with no
 // listener is lost (public-redesign Task 12, R12.9; logs 1801-1803). The

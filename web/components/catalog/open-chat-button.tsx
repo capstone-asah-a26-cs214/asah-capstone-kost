@@ -4,14 +4,9 @@ import { useSyncExternalStore } from "react";
 import { BotIcon } from "@/components/ui/icons";
 import { requestChatOpen } from "@/lib/chat-open-request";
 
-// Client trigger button for secondary chatbot entry points (desktop/tablet
-// header, mobile "Ada pertanyaan?" card, and room detail panel; spec
-// responsive-public R4.4, model-service-chatbot R4.1). Uses
-// useSyncExternalStore so SSR / no-JS renders null (zero dead buttons).
-// A click before the chat widget is ready is queued, not lost
-// (public-redesign R13.1, lib/chat-open-request.ts).
-// public-figma-v4 R4.1: the "icon" variant shows only the chat icon and names
-// itself through aria-label (the phone header).
+// The footer and room controls render only with JavaScript and queue
+// early clicks until the widget is ready (public-redesign R13.1).
+// The compact room action has an icon and an accessible label.
 
 const subscribeNoop = () => () => {};
 const useIsClient = () => useSyncExternalStore(subscribeNoop, () => true, () => false);

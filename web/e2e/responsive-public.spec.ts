@@ -410,9 +410,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       expect(Math.abs((footerBox?.width ?? 0) - vp.width)).toBeLessThanOrEqual(16);
 
       // Floating launcher visible (ML_BASE_URL set on SERVERS[0]) & touch targets >= 44 px.
-      // Owner's request of 11 December 2026 (WCAG 2.5.3): the launcher is
-      // named "Tanya chatbot" like the header button, so it is found by its
-      // testid (was getByRole name "Buka chatbot").
+      await expect(page.getByRole("banner").locator('button, [data-icon="bot"]')).toHaveCount(0);
       const launcher = page.getByTestId("chat-widget-toggle");
       await expect(launcher).toBeVisible();
       await expect(launcher).toHaveAccessibleName("Tanya chatbot");
@@ -502,8 +500,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         display: getComputedStyle(el).display,
         position: getComputedStyle(el).position,
       }));
-      // By testid since 11 December 2026: the launcher is now named "Tanya
-      // chatbot" like the header button (was getByRole name "Buka chatbot").
+      await expect(page.locator('header [data-icon="bot"], header button')).toHaveCount(0);
       const detailLauncher = page.getByTestId("chat-widget-toggle");
 
       if (vp.stickyBottomBar) {
@@ -529,11 +526,8 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         );
         expect(chatbotBox?.y ?? 0).toBeGreaterThanOrEqual((bBox?.y ?? 0) - 1);
       } else {
-        // public-figma-v4 Task 14 (R14.6, owner 11 December 2026) replaced
-        // "the launcher shows from 1024 px": the header and the room card
-        // open the chat instead.
+        // Room actions are inline at desktop widths.
         await expect(detailLauncher).toHaveCount(0);
-        await expect(page.getByTestId("header-chatbot-button")).toBeVisible();
         await expect(page.getByTestId("room-chatbot-button")).toBeVisible();
         expect(barPos).toBe("static");
         expect(railPos.position).toBe("static");
@@ -620,7 +614,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
   // the launcher cover no fact tile or control of the room grid on Desktop.
   // public-figma-v4 Task 14 (R14.6, owner 11 December 2026) replaced the
   // scroll check: the room page renders no launcher at any width, so nothing
-  // can sit under it; the header and the room card open the chat.
+  // can sit under it. The room card opens the chat.
   for (const vp of VIEWPORTS.filter((item) => item.width === 1024 || item.width === 1280)) {
     test(`no chat launcher over the room grid at ${vp.name}: the room page renders none (R13.8, R14.6)`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
@@ -628,163 +622,55 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       expect(res?.status()).toBe(200);
       await expect(page.getByTestId("chat-widget")).toBeAttached();
       await expect(page.getByTestId("chat-widget-toggle")).toHaveCount(0);
-      await expect(page.getByTestId("header-chatbot-button")).toBeVisible();
+      await expect(page.getByRole("banner").locator("button")).toHaveCount(0);
       await expect(page.getByTestId("room-chatbot-button")).toBeVisible();
     });
   }
 
-  // public-redesign R13.1 (owner, 10 December 2026; Task 12 found that a click
-  // sent before the chat widget listens is lost, logs 1801-1803). The widget
-  // sits in the last Suspense boundary of the page, whose server segment is
-  // empty (the widget renders nothing on the server); the browser shows and
-  // hydrates it when the inline `$RC("B:n","S:n")` call runs. The test holds
-  // that one call, so the widget is not mounted while each of the three
-  // "Tanya chatbot" buttons is clicked three times right after load (the
-  // instrumented listener proves it), then releases it: the panel opens once
-  // with one warm-up. No timeout is raised and no retry is added.
-  // React also shows a still-pending boundary at DOMContentLoaded, so a
-  // parser-blocking script at the end of <body> keeps the document loading
-  // until the test lets it go (the Next.js chunks are async and still run).
-  async function holdChatBoundary(page: Page, pagePath: string): Promise<{ release: () => Promise<void> }> {
-    let releaseParser: () => void = () => undefined;
-    const parserHeld = new Promise<void>((resolve) => {
-      releaseParser = resolve;
-    });
-    await page.route("**/__e2e-hold-parser.js", async (route) => {
-      await parserHeld;
-      await route.fulfill({ contentType: "text/javascript", body: "" });
-    });
-    await page.route(
-      (url) => url.pathname === pagePath,
-      async (route) => {
-        if (route.request().resourceType() !== "document") return route.continue();
-        const response = await route.fetch();
-        const original = await response.text();
-        // The chat widget's boundary follows the page footer (/) or <main>
-        // (room page) and renders nothing on the server, so its segment is
-        // empty. (The room page has one more empty boundary after the public
-        // wrapper: the streamed metadata of Next.js.)
-        const chat = original.match(/<\/(?:footer|main)><!--\$\?--><template id="(B:\d+)"><\/template>/)?.[1];
-        const call = chat ? original.match(new RegExp(`\\$RC\\("${chat}","(S:\\d+)"\\)`)) : null;
-        if (!chat || !call || !original.includes(`<div hidden id="${call[1]}"></div>`)) {
-          throw new Error(`no empty last boundary for the chat widget on ${pagePath}`);
-        }
-        const body = original
-          .replace(call[0], `window.__releaseChat=function(){$RC("${chat}","${call[1]}")}`)
-          .replace("</body>", '<script src="/__e2e-hold-parser.js"></script></body>');
-        await route.fulfill({ response, body });
-      },
-    );
-    return {
-      release: async () => {
-        await page.evaluate(() => (window as unknown as { __releaseChat: () => void }).__releaseChat());
-        releaseParser();
-      },
-    };
-  }
-
-  for (const trigger of [
-    { name: "header button on / at 1280x800", path: "/", testId: "header-chatbot-button", width: 1280, height: 800 },
-    // public-figma-v4 Task 10 (FV12): the ask block and its chatbot button
-    // are gone; the phone entry point is the header icon (public-figma-v4 R4.1).
-    { name: "header icon on / at 360x800", path: "/", testId: "header-chatbot-icon", width: 360, height: 800 },
+  // A button and its widget can share a single HTML flush or arrive in
+  // separate segments. Exercise the first possible click on every page.
+  // tests/chat-open-request.test.ts covers the pre-mount queue directly.
+  for (const [path, testId] of [
+    ["/", "footer-chatbot-button"],
+    ["/kamar/CONTOH-01", "room-chatbot-button"],
+    ["/biaya-dan-aturan", "footer-chatbot-button"],
   ] as const) {
-    test(`a chatbot click before the widget is ready opens the panel once: ${trigger.name} (R13.1)`, async ({ page }) => {
+    test(`${testId} on ${path} clicked three times on arrival opens the panel once (R13.1)`, async ({ page }) => {
       await startMlStandIn();
-      await page.setViewportSize({ width: trigger.width, height: trigger.height });
+      await page.setViewportSize({ width: 1280, height: 800 });
       let warmups = 0;
       page.on("request", (request) => {
         if (request.url().endsWith("/api/chat/warmup")) warmups += 1;
       });
-      await page.addInitScript(() => {
-        const state = { listening: false };
-        (window as unknown as { __chatListener: typeof state }).__chatListener = state;
-        const add = EventTarget.prototype.addEventListener;
-        EventTarget.prototype.addEventListener = function (this: EventTarget, type: string, ...rest: unknown[]) {
-          if (this === window && type === "kost:open-chatbot") state.listening = true;
-          return (add as (...args: unknown[]) => void).call(this, type, ...rest);
-        } as typeof EventTarget.prototype.addEventListener;
-        const remove = EventTarget.prototype.removeEventListener;
-        EventTarget.prototype.removeEventListener = function (this: EventTarget, type: string, ...rest: unknown[]) {
-          if (this === window && type === "kost:open-chatbot") state.listening = false;
-          return (remove as (...args: unknown[]) => void).call(this, type, ...rest);
-        } as typeof EventTarget.prototype.removeEventListener;
-      });
-      const hold = await holdChatBoundary(page, trigger.path);
-      const listening = () =>
-        page.evaluate(() => (window as unknown as { __chatListener: { listening: boolean } }).__chatListener.listening);
-
-      const res = await page.goto(trigger.path, { waitUntil: "commit" });
+      await page.addInitScript((id) => {
+        const state = { clicks: 0 };
+        (window as unknown as { __chatClicks: typeof state }).__chatClicks = state;
+        new MutationObserver((_records, observer) => {
+          const button = document.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
+          if (!button) return;
+          observer.disconnect();
+          for (let i = 0; i < 3; i += 1) {
+            button.click();
+            state.clicks += 1;
+          }
+        }).observe(document, { childList: true, subtree: true });
+      }, testId);
+      const res = await page.goto(path);
       expect(res?.status()).toBe(200);
-      const button = page.getByTestId(trigger.testId);
-      await expect(button).toBeVisible();
       const panel = page.getByTestId("chat-widget-panel");
-      // The widget is not mounted yet: no launcher, no listener.
-      await expect(page.getByTestId("chat-widget-toggle")).toHaveCount(0);
-      expect(await listening()).toBe(false);
-      for (let i = 0; i < 3; i += 1) await button.click();
-      expect(await listening()).toBe(false);
-      await expect(panel).toHaveCount(0);
-      expect(warmups).toBe(0);
-
-      // The widget arrives: the queued request opens the panel once.
-      await hold.release();
       await expect(panel).toBeVisible();
-      expect(await listening()).toBe(true);
+      expect(await page.evaluate(() => (window as unknown as { __chatClicks: { clicks: number } }).__chatClicks.clicks)).toBe(3);
       await expect(page.getByTestId("chat-suggestion")).toHaveText(CHAT_STANDIN_SUGGESTIONS);
       expect(warmups, "one warm-up for one open").toBe(1);
-      await expect(page.getByTestId("chat-widget-toggle")).toHaveAttribute("aria-expanded", "true");
-
-      // Closed, it stays closed: no second queued open.
       await page.keyboard.press("Escape");
       await expect(panel).toHaveCount(0);
-      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
-      await expect(panel).toHaveCount(0);
+      await expect(page.getByTestId("chat-widget")).toBeAttached();
       expect(warmups).toBe(1);
-
-      // After the widget is ready a click opens the panel straight away.
-      await page.getByTestId(trigger.testId).click();
+      await page.getByTestId(testId).click();
       await expect(panel).toBeVisible();
+      expect(warmups).toBe(1);
     });
   }
-
-  // R13.1 on the room page: the widget is rendered inside the same boundary
-  // as "Tanya chatbot soal kamar ini", so both mount in one commit and there
-  // is no window to hold. The button is clicked three times the moment React
-  // puts it in the page; the panel opens once with one warm-up.
-  test("the room page chatbot button clicked three times the moment it appears opens the panel once (R13.1)", async ({ page }) => {
-    await startMlStandIn();
-    await page.setViewportSize({ width: 1280, height: 800 });
-    let warmups = 0;
-    page.on("request", (request) => {
-      if (request.url().endsWith("/api/chat/warmup")) warmups += 1;
-    });
-    await page.addInitScript(() => {
-      const state = { clicks: 0 };
-      (window as unknown as { __roomClicks: typeof state }).__roomClicks = state;
-      new MutationObserver((_records, observer) => {
-        const button = document.querySelector<HTMLButtonElement>('[data-testid="room-chatbot-button"]');
-        if (!button) return;
-        observer.disconnect();
-        for (let i = 0; i < 3; i += 1) {
-          button.click();
-          state.clicks += 1;
-        }
-      }).observe(document, { childList: true, subtree: true });
-    });
-    const res = await page.goto("/kamar/CONTOH-01");
-    expect(res?.status()).toBe(200);
-    const panel = page.getByTestId("chat-widget-panel");
-    await expect(panel).toBeVisible();
-    expect(await page.evaluate(() => (window as unknown as { __roomClicks: { clicks: number } }).__roomClicks.clicks)).toBe(3);
-    await expect(page.getByTestId("chat-suggestion")).toHaveText(CHAT_STANDIN_SUGGESTIONS);
-    expect(warmups, "one warm-up for one open").toBe(1);
-    await page.keyboard.press("Escape");
-    await expect(panel).toHaveCount(0);
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
-    await expect(panel).toHaveCount(0);
-    expect(warmups).toBe(1);
-  });
 
   // public-redesign R13.2: gallery buttons jump without smooth scroll under
   // prefers-reduced-motion, and scroll smoothly otherwise.
@@ -1029,8 +915,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       expect(res?.status()).toBe(200);
       // No dead chatbot launcher or secondary trigger buttons when JS is off.
       await expect(page.getByTestId("chat-widget")).toHaveCount(0);
-      await expect(page.getByTestId("header-chatbot-button")).toHaveCount(0);
-      await expect(page.getByTestId("header-chatbot-icon")).toHaveCount(0);
+      await expect(page.getByTestId("footer-chatbot-button")).toHaveCount(0);
 
       // HTML contains the native <details> filter with its selects & submit
       // (public-figma-v4 Task 6: a native select replaces the radio inputs).
@@ -1078,6 +963,8 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       await expect(page.getByTestId("chat-suggestion")).toHaveText(CHAT_STANDIN_SUGGESTIONS);
       await expect(page.getByTestId("chat-privacy-notice")).toBeVisible();
 
+      // The desktop entrance springs slightly past the final width.
+      await expect(panel).toHaveCSS("transform", "none");
       const panelBox = await panel.boundingBox();
       if (chatVp.fullscreen) {
         expect(Math.round(panelBox?.width ?? 0)).toBe(chatVp.width);
@@ -1139,21 +1026,18 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       await expect(launcher).toBeFocused();
     }
 
-    // 2. Secondary triggers open the SAME panel:
-    // Desktop header "Tanya chatbot"
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto("/");
-    await page.getByTestId("header-chatbot-button").click();
-    await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByTestId("chat-widget-panel")).toHaveCount(0);
-
-    // Mobile header icon "Tanya chatbot" (public-figma-v4 Task 10 removed the
-    // "Ada pertanyaan?" card and its button, FV12)
-    await page.setViewportSize({ width: 360, height: 800 });
-    await page.getByTestId("header-chatbot-icon").click();
-    await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
-    await page.keyboard.press("Escape");
+    // 2. The launcher also opens the panel on the FAQ page at both widths.
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/biaya-dan-aturan");
+      const launcher = page.getByTestId("chat-widget-toggle");
+      await expect(launcher).toHaveAccessibleName("Tanya chatbot");
+      await expect(page.getByRole("banner").locator('button, [data-icon="bot"]')).toHaveCount(0);
+      await launcher.click();
+      await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(launcher).toBeFocused();
+    }
 
     // Room page "Tanya chatbot soal kamar ini" (Desktop)
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -1206,8 +1090,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     });
     await page.goto(`${serverUrl(NO_ML_PORT)}/`);
     await expect(page.getByTestId("chat-widget")).toHaveCount(0);
-    await expect(page.getByTestId("header-chatbot-button")).toHaveCount(0);
-    await expect(page.getByTestId("header-chatbot-icon")).toHaveCount(0);
+    await expect(page.getByTestId("footer-chatbot-button")).toHaveCount(0);
     await page.goto(`${serverUrl(NO_ML_PORT)}/kamar/CONTOH-01`);
     await expect(page.getByTestId("chat-widget")).toHaveCount(0);
     await expect(page.getByTestId("room-chatbot-button")).toHaveCount(0);

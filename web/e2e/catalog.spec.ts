@@ -427,25 +427,18 @@ test.describe("ask the manager and share the catalogue (public-catalog task 8)",
     expect(clicks).toEqual([]);
   });
 
-  // public-figma-v4 R4.1, R4.2 (replaces "keeps Chat on phone and Chat
-  // pengelola without anchor nav on desktop", responsive-public R1.1).
-  test("phone header has the chatbot icon button only; desktop header has the anchor nav and Tanya pengelola (public-figma-v4 R4.1, R4.2)", async ({
-    page,
-  }) => {
+  test("the header keeps the brand on phones and adds navigation and manager contact on desktop without a chat button (R4)", async ({ page }) => {
     await page.goto("/");
     const header = page.getByRole("banner");
-    const chatbotIcon = header.getByTestId("header-chatbot-icon");
-    await expect(chatbotIcon).toBeVisible();
-    await expect(chatbotIcon).toHaveAttribute("aria-label", "Tanya chatbot");
-    const iconBox = await chatbotIcon.boundingBox();
-    expect(iconBox?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
-    expect(iconBox?.width ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    await expect(header.getByTestId("header-brand-name")).toBeVisible();
+    await expect(page.getByTestId("chat-widget-toggle")).toBeVisible();
+    await expect(header.locator("button, [data-icon=bot]")).toHaveCount(0);
     const managerLink = header.getByTestId("header-whatsapp-link");
     await expect(managerLink).toBeHidden();
     await expect(header.getByRole("navigation")).toBeHidden();
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(chatbotIcon).toBeHidden();
+    await expect(header.locator("button, [data-icon=bot]")).toHaveCount(0);
     const nav = header.getByRole("navigation", { name: "Navigasi utama" });
     await expect(nav).toBeVisible();
     const links = nav.getByRole("link");

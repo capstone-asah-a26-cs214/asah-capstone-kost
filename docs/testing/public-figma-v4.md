@@ -1478,3 +1478,24 @@ Gerbang (11 Desember 2026):
 - `npm run lint` 0 (`log-2050`);
 - `npm run test:all`: unit 108 berkas / 1795 test, emulator 49 / 848 (`log-2051`);
 - `npm run test:e2e`: 468 / 468 lulus (`log-2052`).
+
+## Tombol chatbot publik (16 Desember 2026)
+
+Perubahan R4.1–4.3, R14.6 dan R15.13 atas permintaan pemilik. Pemicu di kepala dihapus di semua lebar. Beranda dan Biaya & aturan memakai tombol mengambang. Kamar memakai tombol di kartu atau bilah. Saat kamar gagal dimuat atau tidak ditemukan, tombol umum membuka panel di bawah pemberitahuan tanpa peluncur. Tautan Bantuan di kaki desktop tetap tersedia.
+
+| Uji sebelumnya | Pemeriksaan pengganti |
+| --- | --- |
+| Ikon 44 px dan tombol "Tanya chatbot" di kepala | `catalog.spec.ts`, `public-figma-v4.spec.ts` dan `responsive-public.spec.ts` memeriksa ketiadaan pemicu di kepala, navigasi, tautan pengelola, pembukaan chat, Escape dan fokus. |
+| Lingkaran 44 px saat kartu pencarian terlihat | `catalog-search.spec.ts` dan `public-refresh.spec.ts` mengukur lingkaran 56 × 56 px, jarak kanan 16 px, ruang di atas bilah dan posisi kontrol formulir. Uji mencakup posisi awal, sesudah menggulir dan kembali ke atas. |
+| Menahan potongan HTML widget untuk menguji klik di kepala | `responsive-public.spec.ts` menekan tombol yang masih ada tiga kali saat muncul. Panel terbuka sekali dengan satu pemanasan. `chat-open-request.test.ts` menguji antrean secara terpisah sebelum dan sesudah widget siap. |
+
+Log dan tangkapan layar data simulasi ada di `F:\kost-scratch\chat-buttons\logs\`. Pada lebar 320, 360, 390, 430, 768, 1024 dan 1280 px, ketiga halaman membuka serta menutup panel dan mengembalikan fokus (`final-ui.log`). Di HP peluncur berada 12 px di atas bilah pada ketiga posisi gulir. Teks contoh pencarian diringkas di bawah 352 px agar muat di samping tombol Cari.
+
+### Kendala pengujian lokal dan penanganannya
+
+- `target.log` dan `target-fix.log` mencatat kegagalan uji klik awal kaki Biaya & aturan dan Beranda (R13.1). Urutan pengiriman HTML tidak tetap. Uji kini menunggu tombol muncul di DOM. Uji "floating chatbot works across 360/768/1280" (R4) membaca 382 px saat panel masih membesar. Pengukuran kini menunggu akhir animasi dengan batas tetap 380 px. Keempat kasus lulus di `target-fix2.log`.
+- `all.log` mencatat 2.183 unit dan 853 emulator lulus. Saat pengulangan unit, proses `photos.test.ts` berhenti dengan kode Windows `0xC0000409` (`final-unit.log`). Pengulangan dengan dua proses lulus 2.183/2.183 (`unit-2.log`).
+- Pada percobaan pertama `e2e.log`, dua emulator Storage di port berbeda memakai direktori sementara yang sama. Saat satu berhenti, penyiapan foto simulasi gagal dengan `ENOENT` untuk 11 kasus `catalog.spec.ts` (nomor 45–55). Kasusnya mencakup kaki, lebar dan tinggi tombol utama, serta gulir horizontal, tinggi target dan pemuatan sumber luar di katalog, detail dan halaman tidak ditemukan. Percobaan itu dihentikan. Pengulangan memakai direktori sementara tersendiri.
+- Pada pengulangan `e2e-final.log`, 640/641 lulus. Uji `room-detail.spec.ts` "the not-found view takes the v4 card under the header" membaca nilai warna kosong saat halaman belum stabil. Uji kini menunggu pemicu chatbot terlihat lalu memeriksa warna putih, tautan kembali dan satu elemen `main` dengan pemeriksaan Playwright pada DOM terkini. Kelima pengulangan lulus (`room-check.log`).
+
+**Hasil akhir.** Lint dan pemeriksaan tipe lulus (`lint-room.log` dan `tsc-room.log`). Satu putaran penuh `npm run test:e2e` pada versi rilis lulus 641/641 dalam 15,2 menit (`e2e-release.log`). Empat uji lokal Lighthouse memastikan permintaan tulis dan beacon diblokir sebelum pemeriksaan produksi (`guard-proof-b.log`).

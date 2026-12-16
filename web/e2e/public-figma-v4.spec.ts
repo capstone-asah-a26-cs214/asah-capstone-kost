@@ -79,23 +79,19 @@ test.describe("public status pill in the v4 look (public-figma-v4 Task 3)", () =
 });
 
 test.describe("header and desktop navigation (public-figma-v4 Task 4, R4)", () => {
-  test("phone: the round chatbot icon button opens the chat, with no WhatsApp link in the header (R4.1, R4.3)", async ({ page }) => {
+  test("phone: the launcher opens chat and the header contains only the brand (R4.1, R4.3)", async ({ page }) => {
     await page.goto("/");
     const header = page.getByRole("banner");
-    const icon = header.getByTestId("header-chatbot-icon");
-    await expect(icon).toBeVisible();
-    const box = await icon.boundingBox();
-    expect(Math.round(box?.width ?? 0)).toBe(44);
-    expect(Math.round(box?.height ?? 0)).toBe(44);
-    expect(await icon.evaluate((el) => getComputedStyle(el).borderRadius)).not.toBe("0px");
-    expect(await icon.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+    const launcher = page.getByTestId("chat-widget-toggle");
+    await expect(launcher).toHaveAccessibleName("Tanya chatbot");
+    await expect(header.locator('button, [data-icon="bot"]')).toHaveCount(0);
     await expect(header.getByTestId("header-whatsapp-link")).toBeHidden();
-    await expect(header.getByTestId("header-chatbot-button")).toBeHidden();
-    await icon.click();
+    await expect(launcher).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await launcher.click();
     await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
   });
 
-  test("desktop: the anchor navigation and two outlined buttons, and the skip link stays the first focus (R4.2, R4.5)", async ({
+  test("desktop: navigation, outlined manager link and skip link as first focus (R4.2, R4.5)", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -104,15 +100,12 @@ test.describe("header and desktop navigation (public-figma-v4 Task 4, R4)", () =
     const nav = header.getByRole("navigation", { name: "Navigasi utama" });
     await expect(nav.getByRole("link")).toHaveText(["Beranda", "Kamar", "Lokasi", "Biaya & aturan"]);
     await expect(nav.getByRole("link", { name: "Beranda" })).toHaveAttribute("aria-current", "page");
-    for (const testId of ["header-chatbot-button", "header-whatsapp-link"]) {
-      const button = header.getByTestId(testId);
-      await expect(button).toBeVisible();
-      const look = await button.evaluate((el) => {
-        const style = getComputedStyle(el);
-        return { background: style.backgroundColor, border: style.borderTopColor, color: style.color };
-      });
-      expect(look, testId).toEqual({ background: "rgb(255, 255, 255)", border: rgb("#2563EB"), color: rgb("#2563EB") });
-    }
+    await expect(header.locator('button, [data-icon="bot"]')).toHaveCount(0);
+    const manager = header.getByTestId("header-whatsapp-link");
+    await expect(manager).toBeVisible();
+    await expect(manager).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(manager).toHaveCSS("border-top-color", rgb("#2563EB"));
+    await expect(manager).toHaveCSS("color", rgb("#2563EB"));
     await page.keyboard.press("Tab");
     await expect(page.getByTestId("skip-link")).toBeFocused();
 
@@ -1217,13 +1210,14 @@ test.describe("room page on desktop (public-figma-v4 Task 14, Figma 65:74)", () 
     }
   });
 
-  test("at 1280 px the header and the room card open the chat, and Escape returns focus to the button that opened it (R14.6)", async ({
+  test("at 1280 px the room card and footer open chat and Escape returns focus to the opener (R14.6)", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/kamar/E2E-V4-A");
     const panel = page.getByTestId("chat-widget-panel");
-    for (const testId of ["header-chatbot-button", "room-chatbot-button"]) {
+    await expect(page.getByRole("banner").locator("button")).toHaveCount(0);
+    for (const testId of ["room-chatbot-button", "footer-chatbot-button"]) {
       const opener = page.getByTestId(testId);
       await expect(opener).toBeVisible();
       await opener.click();
@@ -1492,6 +1486,15 @@ test.describe("widths 768, 1024, and 1920 (public-figma-v4 Task 16)", () => {
 // missing page. The failures come from a standalone server whose Firestore is
 // unreachable (FIRESTORE_DOWN_SERVER); nothing real is touched.
 test.describe("loading, failed, and not-found states (public-figma-v4 Task 17)", () => {
+  async function expectRoomStateChat(page: Page) {
+    const button = page.getByRole("main").getByRole("button", { name: "Tanya chatbot", exact: true });
+    await button.click();
+    await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
+    await expect(page.getByTestId("chat-widget-toggle")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(button).toBeFocused();
+  }
+
   let firestoreDown: StandaloneProcess | undefined;
   const startFirestoreDown = async () =>
     (firestoreDown ??= await startStandalone({
@@ -1542,6 +1545,7 @@ test.describe("loading, failed, and not-found states (public-figma-v4 Task 17)",
     await expect(page).toHaveURL(url);
     expect(await page.evaluate(() => (window as unknown as { __v4Marker?: boolean }).__v4Marker ?? false)).toBe(false);
     await expect(page.getByTestId("room-failed")).toBeVisible({ timeout: 30_000 });
+    await expectRoomStateChat(page);
   });
 
   test("at 360 px a failed catalogue shows the v4 card with an h2 and a retry to the same filtered URL", async ({ page }) => {
@@ -1562,6 +1566,7 @@ test.describe("loading, failed, and not-found states (public-figma-v4 Task 17)",
     await expect(card).toBeVisible();
     await expect(card.getByRole("link", { name: "Muat ulang" })).toHaveCount(0);
     await expect(card.getByRole("link", { name: "Kembali ke katalog" })).toHaveAttribute("href", "/");
+    await expectRoomStateChat(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   });
 
@@ -1751,22 +1756,13 @@ test.describe("chatbot BotIcon and exclusive home-faq accordion (15 December 202
   }) => {
     await seedFaq("survei", "Kapan bisa survei? (uji)");
 
-    // 360 px on /: phone header icon, floating launcher, chat panel header & greeting avatar use BotIcon;
-    // bottom bar "Tanya pengelola", survey invite, and chat WhatsApp fallback stay MessageIcon.
+    // The launcher, panel header and greeting use BotIcon.
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/");
-    await expect(page.getByTestId("header-chatbot-icon")).toBeVisible();
-    await expect(page.getByTestId("chat-widget-toggle")).toBeVisible();
-
-    for (const testId of ["header-chatbot-icon", "chat-widget-toggle"]) {
-      const el = page.getByTestId(testId);
-      await expect(el.locator('svg[data-icon="bot"][aria-hidden="true"]'), testId).toHaveCount(1);
-      await expect(el.locator('svg[data-icon="message"]'), testId).toHaveCount(0);
-    }
-    // 360 px geometry unchanged besides the icon.
-    const headerIconBox = await page.getByTestId("header-chatbot-icon").boundingBox();
-    expect(Math.round(headerIconBox?.width ?? 0)).toBe(44);
-    expect(Math.round(headerIconBox?.height ?? 0)).toBe(44);
+    const launcher = page.getByTestId("chat-widget-toggle");
+    await expect(launcher).toBeVisible();
+    await expect(launcher.locator('svg[data-icon="bot"][aria-hidden="true"]')).toHaveCount(1);
+    await expect(launcher.locator('svg[data-icon="message"]')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
     for (const locator of [page.getByTestId("home-bar-ask-link"), page.getByTestId("survey-invite").getByRole("link")]) {
@@ -1789,16 +1785,12 @@ test.describe("chatbot BotIcon and exclusive home-faq accordion (15 December 202
     await expect(chatWa.locator('svg[data-icon="bot"]')).toHaveCount(0);
     await page.keyboard.press("Escape");
 
-    // 1280 px on /: desktop header "Tanya chatbot" & launcher pill use BotIcon;
-    // header "Tanya pengelola" and survey invite stay MessageIcon.
+    // The desktop launcher keeps the same glyph.
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    for (const testId of ["header-chatbot-button", "chat-widget-toggle"]) {
-      const el = page.getByTestId(testId);
-      await expect(el).toBeVisible();
-      await expect(el.locator('svg[data-icon="bot"][aria-hidden="true"]'), testId).toHaveCount(1);
-      await expect(el.locator('svg[data-icon="message"]'), testId).toHaveCount(0);
-    }
+    await expect(launcher).toBeVisible();
+    await expect(launcher.locator('svg[data-icon="bot"][aria-hidden="true"]')).toHaveCount(1);
+    await expect(launcher.locator('svg[data-icon="message"]')).toHaveCount(0);
     const headerWa = page.getByTestId("header-whatsapp-link");
     await expect(headerWa.locator('svg[data-icon="message"]')).toHaveCount(1);
     await expect(headerWa.locator('svg[data-icon="bot"]')).toHaveCount(0);
@@ -1894,17 +1886,13 @@ test.describe("chatbot BotIcon and exclusive home-faq accordion (15 December 202
         return {
           position: headerStyle?.position ?? null,
           bg: headerStyle?.backgroundColor ?? null,
-          chatbot: check("header-chatbot-button"),
+          chatbot: header?.querySelector('button, [data-icon="bot"]') !== null,
           manager: check("header-whatsapp-link"),
         };
       });
       expect(result.position, label).toBe("sticky");
       expect(result.bg, label).toBe("rgb(255, 255, 255)");
-      expect(result.chatbot, `${label} chatbot button`).toEqual({
-        found: true,
-        isSelf: true,
-        hitTestId: "header-chatbot-button",
-      });
+      expect(result.chatbot, label).toBe(false);
       expect(result.manager, `${label} manager button`).toEqual({
         found: true,
         isSelf: true,
@@ -1915,7 +1903,7 @@ test.describe("chatbot BotIcon and exclusive home-faq accordion (15 December 202
     // Room page: scroll so the room card's WhatsApp & chatbot buttons pass directly behind the header.
     await page.goto("/kamar/E2E-V4-A");
     await expect(page.getByTestId("whatsapp-button")).toBeVisible();
-    await expect(page.getByTestId("header-chatbot-button")).toBeVisible();
+    await expect(page.getByTestId("header-whatsapp-link")).toBeVisible();
     await page.evaluate(() => {
       const btn = document.querySelector('[data-testid="whatsapp-button"]');
       const header = document.querySelector("header");
@@ -1938,7 +1926,7 @@ test.describe("chatbot BotIcon and exclusive home-faq accordion (15 December 202
 
     // Catalogue / : scroll so the search card (relative z-10) passes behind the header.
     await page.goto("/");
-    await expect(page.getByTestId("header-chatbot-button")).toBeVisible();
+    await expect(page.getByTestId("header-whatsapp-link")).toBeVisible();
     await expect(page.getByTestId("status-grid")).toBeVisible();
     await page.evaluate(() => {
       const search = document.getElementById("catalog-search-card");
@@ -1948,7 +1936,7 @@ test.describe("chatbot BotIcon and exclusive home-faq accordion (15 December 202
 
     // FAQ page: scroll so topic cards pass behind the header.
     await page.goto("/biaya-dan-aturan");
-    await expect(page.getByTestId("header-chatbot-button")).toBeVisible();
+    await expect(page.getByTestId("header-whatsapp-link")).toBeVisible();
     await expect(page.getByTestId("faq-topic-group").first()).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 260));
     await expectHeaderControlsOnTop("/biaya-dan-aturan (scrolled)");

@@ -4,6 +4,49 @@ import { ML_STANDIN_PORT } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
 import { expectFitsPhoneWidth } from "./panel-helpers";
 
+test("the mobile chat button stays fully on screen at the same size beside search, after scrolling and back at the top", async ({ page }) => {
+  await clearFirestore();
+  await seedRoom("UJI-SEARCH", { status: "available" });
+  await page.goto("/");
+  const card = page.getByTestId("catalog-search-card");
+  const launcher = page.getByTestId("chat-widget-toggle");
+  await expect(card.getByLabel("Kebutuhan kamar")).toBeEnabled();
+  await expect(launcher).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const width of [320, 360, 390, 430, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    const checkLauncher = async () => {
+      await expect(launcher).toBeInViewport({ ratio: 1 });
+      await expect.poll(() => launcher.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        const bar = document.querySelector('[data-sticky-bar]')?.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        return {
+          width: rect.width,
+          height: rect.height,
+          right: window.innerWidth - rect.right,
+          gap: Math.round((bar?.height ? bar.top : window.innerHeight) - rect.bottom),
+          clickable: el.contains(hit),
+        };
+      }), { message: `launcher at ${width}px` }).toEqual({
+        width: 56, height: 56, right: 16, gap: width < 768 ? 12 : 16, clickable: true,
+      });
+    };
+    await expect(card).toBeInViewport();
+    await checkLauncher();
+    const controls = card.locator("input:visible, button:visible, select:visible, summary:visible");
+    const edges = await controls.evaluateAll((nodes) => nodes.map((el) => el.getBoundingClientRect().right));
+    expect(Math.max(...edges)).toBeLessThan(width - 16 - 56);
+    await page.getByTestId("site-location").scrollIntoViewIfNeeded();
+    await expect(card).not.toBeInViewport();
+    await checkLauncher();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(card).toBeInViewport();
+    await checkLauncher();
+  }
+});
+
 test("shows both search methods, fills the example without sending, and sends only one request on Enter", async ({ page }) => {
   await clearFirestore();
   await seedRoom("UJI-SEARCH", { status: "available" });

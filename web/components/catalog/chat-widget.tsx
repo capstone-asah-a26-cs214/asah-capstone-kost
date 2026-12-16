@@ -57,8 +57,8 @@ import { markChatNotReady, markChatReady } from "@/lib/chat-open-request";
 import type { ChatHistoryEntry } from "@/lib/schemas/chat";
 import { WHATSAPP_MISSING_NOTE, whatsappGeneralUrl } from "@/lib/whatsapp";
 
-// Compact floating chatbot launcher and dialog panel for public pages / and
-// /kamar/{code} (spec model-service-chatbot R4 & R5; responsive-public R4,
+// Public chat dialog, with a floating launcher on / and /biaya-dan-aturan
+// (spec model-service-chatbot R4 & R5; responsive-public R4,
 // RP8, RP15). Rendered ONLY when ML_BASE_URL is configured on the server AND
 // after JavaScript mounts (zero dead buttons without JS), hidden when printed.
 // Sends POST /api/chat/warmup when opened, at most once per 30 seconds per tab
@@ -232,8 +232,7 @@ type Props = {
   hasStickyBar?: boolean;
   // public-figma-v4 R14.6 (Q12 widened by the owner on 11 December 2026;
   // design.md 9.1 (j)): on a room page the launcher is not rendered at any
-  // width; the panel opens from the chatbot buttons of the header, the room
-  // card, or the bar, and focus goes back to that button on close.
+  // width. Closing the panel returns focus to the room or footer button.
   hideLauncher?: boolean;
 };
 
@@ -330,8 +329,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
     });
   }, []);
 
-  // Listen for secondary trigger buttons (desktop/tablet header, mobile
-  // "Ada pertanyaan?" card, and room detail button) so all open the same panel.
+  // The footer and room buttons open the same panel.
   // public-redesign R13.1: once the listener is attached the widget is ready;
   // a click that came earlier was queued and is sent to the listener now, once.
   useEffect(() => {

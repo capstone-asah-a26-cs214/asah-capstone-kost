@@ -1,5 +1,7 @@
 # Tasks — public-figma-v4
 
+- [ ] **Perbaikan 16 Desember 2026 (R4.1–4.3, R14.6, R15.13)** Hapus pemicu chatbot di kepala. Uji akses dari setiap halaman publik, ruang pencarian dan ukuran peluncur HP sebelum dan sesudah menggulir. Rilis `kost-web` dan verifikasi produksi.
+
 > **Status:** disetujui pemilik repo 10 Desember 2026 bersama `requirements.md` dan `design.md`; Q1–Q13 memakai usulan bawaan. Cakupan giliran pertama: Task 1–3, satu commit per task.
 >
 > **Aturan centang:** setiap task cukup kecil untuk satu commit. Task yang menyentuh `web` baru dicentang setelah `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` di `web` lulus, dengan log tersimpan di `F:\kost-scratch\` (nomor log berlanjut). Bila ada kegagalan, nama test yang gagal dilaporkan dari log itu, dan task tidak dicentang. Test tampilan lama yang diganti dicatat bersama padanannya di `docs/testing/public-figma-v4.md` pada commit yang sama.

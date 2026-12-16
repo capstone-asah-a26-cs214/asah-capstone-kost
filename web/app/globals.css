@@ -188,42 +188,25 @@ html:has([data-panel-save-bar]) {
   }
 }
 
-/* Anchor the launcher at a constant point and use a static translation to
-   place its right edge. Neither its size nor its position is interpolated
-   when the search forms enter or leave the viewport. */
-@media (width < 90rem) {
+/* Only the desktop pill needs to collapse beside the search forms.
+   Keep its layout anchor fixed when the label appears. The phone and
+   tablet launcher always use the widget's own 56px circle and inset. */
+@media (64rem <= width < 90rem) {
   body:has(#catalog-search-card) [data-chat-launcher][aria-expanded="false"] {
-    left: calc(100% - 16px);
+    left: calc(100% - 24px);
     right: auto;
     translate: -100% 0;
+    width: max-content;
+    padding-inline-start: 15px;
 
-    /* Give the 24px glyph a stable slot. The extra 12px of the larger
-       phone button belongs to its padding, not the drawing. */
     & > svg {
       box-sizing: content-box;
-    }
-    @media (width < 48rem) {
-      & > svg {
-        padding: 6px;
-      }
-    }
-    @media (width >= 64rem) {
-      left: calc(100% - 24px);
-      width: max-content;
-      /* Split the existing 20px inset between the button and icon. */
-      padding-inline-start: 15px;
-      & > svg {
-        padding-inline-start: 5px;
-      }
+      padding-inline-start: 5px;
     }
   }
 
   body:has(#catalog-search-card[data-in-view]) [data-chat-launcher][aria-expanded="false"] {
-    /* The 44px button uses the same bottom slot as the 56px button. */
-    margin-bottom: 12px;
-    translate: calc(12px - 100%) 12px;
-    width: 44px;
-    height: 44px;
+    width: 56px;
     padding-inline: 0;
 
     & > svg {
@@ -231,17 +214,6 @@ html:has([data-panel-save-bar]) {
     }
     & > span {
       display: none;
-    }
-
-    @media (width >= 48rem) {
-      margin-bottom: 0;
-      translate: calc(12px - 100%) 0;
-      width: 56px;
-      height: 56px;
-    }
-
-    @media (width >= 64rem) {
-      translate: -100% 0;
     }
   }
 }

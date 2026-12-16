@@ -240,7 +240,7 @@ describe("ChatWidget in the public style (public-redesign R9)", () => {
     const header = stripComments(
       readFileSync(path.join(webRoot, "components", "catalog", "catalog-header.tsx"), "utf8"),
     );
-    expect(header).toMatch(/testId="header-chatbot-button"[\s\S]*?showIcon|showIcon[\s\S]*?testId="header-chatbot-button"/);
+    expect(header).not.toMatch(/OpenChatButton|CHAT_WIDGET_TITLE|BotIcon|header-chatbot/);
     expect(header).toMatch(/data-testid="header-whatsapp-link"[\s\S]*?<MessageIcon /);
   });
 });

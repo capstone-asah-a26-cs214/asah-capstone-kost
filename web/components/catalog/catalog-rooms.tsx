@@ -249,10 +249,12 @@ export async function CatalogRooms({
   return (
     <div className="contents">
       <VisitTracker page="katalog" filters={visitFilters} />
+      {/* Leave the controls clear of the fixed 56px launcher and its 16px
+          inset until the centered column has enough space on its right. */}
       <div
         id="catalog-search-card"
         data-testid="catalog-search-card"
-        className="relative z-10 mx-3 -mt-14 min-w-0 space-y-4 rounded-[20px] border border-card-line bg-surface p-4 shadow-card md:col-span-2 md:mx-5 md:-mt-16 lg:col-span-12 lg:mx-8 lg:-mt-[120px] lg:p-6"
+        className="relative z-10 mx-3 -mt-14 min-w-0 space-y-4 rounded-[20px] border border-card-line bg-surface p-4 shadow-card max-[34rem]:pr-11 md:col-span-2 md:mx-5 md:-mt-16 md:max-lg:pr-8 lg:col-span-12 lg:mx-8 lg:-mt-[120px] lg:p-6"
       >
         <CatalogSearch />
         <RoomFilterForm filter={filter} />

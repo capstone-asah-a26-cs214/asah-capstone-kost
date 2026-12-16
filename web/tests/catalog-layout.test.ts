@@ -163,8 +163,7 @@ describe("side column and band (R6.4, R6.5)", () => {
     expect(page).not.toContain("lg:sticky");
   });
 
-  // The bar sits between </main> and the footer, so the chat widget's
-  // boundary stays right after the footer (responsive-public R13.1 test).
+  // The home bar precedes the footer. The chat widget measures it on mount.
   it("puts the phone bottom bar after main and before the footer, and raises the chat launcher above it (Task 10)", () => {
     expect(page).toMatch(
       /<\/main>\s*<HomeBottomBar\s+startingPrice=\{startingPrice\}\s+whatsappNumber=\{site\.whatsappNumber\}\s+kostName=\{site\.name\}\s*\/>\s*<CatalogFooter /,
