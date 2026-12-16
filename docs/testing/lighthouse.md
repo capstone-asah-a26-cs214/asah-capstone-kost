@@ -447,3 +447,47 @@ Sesuai arahan pemilik pada 16 Desember 2026, pengukuran produksi mencakup Berand
 | `/kamar/B-16` | HP | 98/100/100/92 → 99/100/100/100 | 2167,10 → 2139,47 (-27,62) | 61,00 → 53,50 (-7,50) | 0,000000 | 0,000000 |
 
 **Kedua rute lulus.** Ketiga skor Performance Beranda 97, 100, 100 dengan TBT 163, 42, 61 ms. Pada kamar B-16 skornya 99, 99, 98 dengan TBT 53,5, 37,5, 75,5 ms. Semua sampel dihitung. H1 Beranda dan gambar detail tetap menjadi elemen LCP pada ketiga putaran. Laporan HTML dan JSON disimpan di `F:\kost-scratch\goal-motion\logs\prod-live\`. Log lain di direktori induknya meliputi `guard-proof-b.log`, `prod-live-lh.log`, `prod-settings.log` dan `prod-live-metrics.log`.
+
+## 16. Gerak dan interaksi revisi 2 (16 Desember 2026)
+
+### Hasil lokal
+
+Bandingkan `0e622de` (kode web sama dengan `3729103`) dengan revisi kedua. Lighthouse 13.7.0 memakai enam kamar simulasi dan empat FAQ di emulator. Ketiga putaran untuk setiap kombinasi rute dan layar masuk perhitungan median. Konfigurasi 18 pasang laporan cocok. Batas R6 tetap sama dengan bagian 15.
+
+Pada `c41446c`, median LCP detail kamar di HP naik dari 1.209,18 menjadi 2.046,53 ms. Hasil itu melampaui batas 100 ms. Pada `7f9fe76` CSS khusus panel dimuat bersama layout pengelola dan animasi awal gambar mini galeri dilepas. Pengukuran ulang seluruh kombinasi lulus. Judul Beranda, foto detail dan paragraf Biaya dan aturan tetap menjadi elemen LCP.
+
+| Rute | Layar | Performance | LCP (ms) | TBT (ms) | CLS sesudah, median dan maksimum |
+| --- | --- | --- | --- | --- | --- |
+| `/` | HP | 98 → 100 | 867,79 → 854,11 | 157,50 → 40,50 | 0 |
+| `/` | Desktop | 100 → 100 | 253,01 → 254,72 | 0 → 0 | 0,004504 |
+| `/kamar/CONTOH-01` | HP | 100 → 100 | 1.209,18 → 1.210,03 | 62,00 → 52,50 | 0 |
+| `/kamar/CONTOH-01` | Desktop | 100 → 100 | 294,34 → 308,14 | 0 → 0 | 0,003649 |
+| `/biaya-dan-aturan` | HP | 98 → 99 | 674,40 → 670,54 | 153,50 → 97,00 | 0 |
+| `/biaya-dan-aturan` | Desktop | 100 → 100 | 183,33 → 182,22 | 0 → 1,00 | 0,003649 |
+
+Accessibility, Best Practices dan SEO di semua kombinasi tetap 100. Setelah pengukuran, commit rilis `1ecacb1` hanya mengubah dua berkas uji Playwright. Seluruh 33 berkas JS dan CSS dari kedua build penuh memiliki SHA-256 yang sama. Ukuran 22 entri skrip awal pada build rilis juga cocok dengan build yang diukur.
+
+### JavaScript awal
+
+Seperti pada bagian 15, ukuran dihitung dari gzip tiap skrip unik pada HTML dan diperiksa terhadap manifes rute. Seluruh 22 pemeriksaan memenuhi batas kenaikan 5.000 byte. Kenaikan terbesar 337 byte.
+
+| Rute | Sebelum (byte gzip) | Sesudah (byte gzip) | Selisih |
+| --- | ---: | ---: | ---: |
+| Beranda | 187.981 | 187.947 | −34 |
+| Detail | 190.250 | 190.587 | +337 |
+| Biaya dan aturan | 184.628 | 184.383 | −245 |
+
+Laporan lokal ada di `F:\kost-scratch\motion-v2\logs\` dalam `before`, `after` dan `after2`. Ringkasan dan perbandingan ada di `after-metrics.log`, `after2-metrics.log`, `after2-settings.log`, `after2-full2-build.log` dan `release-js-after2.log`.
+
+### Produksi HP
+
+Bandingkan rilis di bagian 15 dengan [revisi `kost-web-00044-m4v`](gcp-deployment.md#rilis-motion-interactions-revisi-2-untuk-kost-web-16-desember-2026). Keenam pasang laporan cocok dalam versi dan konfigurasi. Pembatasan permintaan sudah diuji pada emulator untuk empat kombinasi halaman dan layar. Di produksi hanya GET dan HEAD diteruskan. Setiap putaran memblokir satu beacon.
+
+| Rute | P/A/BP/SEO | LCP (ms) | TBT (ms) | CLS sesudah | CLS maks. sesudah |
+| --- | --- | --- | --- | --- | --- |
+| `/` | 100/100/100/100 → 100/100/100/100 | 1027,41 → 1160,85 | 61,00 → 62,00 | 0,000000 | 0,000000 |
+| `/kamar/B-16` | 99/100/100/100 → 99/100/100/100 | 2139,47 → 2144,98 | 53,50 → 59,00 | 0,000000 | 0,000000 |
+
+**Beranda gagal pada LCP.** Ketiga nilai LCP Beranda adalah 1.291,42, 1.160,85 dan 1.127,32 ms. Berdasarkan nilai sebelum pembulatan, median naik 133,43 ms dengan batas 100 ms. Detail kamar lulus dengan kenaikan 5,51 ms. Seluruh ambang lain lulus. Trafik dikembalikan ke `kost-web-00043-5tj`.
+
+Pada semua putaran Beranda, H1 tetap menjadi elemen LCP dan tampil bersamaan dengan FCP. Waktu penyelesaian unduhan dokumen yang teramati pada putaran kedua dan ketiga berubah dari 216 dan 199 ms menjadi 313 dan 286 ms. Ini memberi petunjuk untuk meninjau pemuatan awal. Laporan belum mengisolasi penyebab perubahan LCP simulasi. Laporan produksi tersedia di `prod-live` serta `guard-proof-b.log`, `prod-live-lh.log`, `prod-live-metrics.log`, `prod-settings.log` dan `prod-breakdown.log` di direktori log yang sama.

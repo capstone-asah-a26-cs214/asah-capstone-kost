@@ -1254,6 +1254,26 @@ Bukti lokal tersimpan di `F:\kost-scratch\header-panel\` (`before-*.png`, `after
 
 Bukti di `F:\kost-scratch\goal-motion\logs\` mencakup `full3-summary.log`, `full2-photos.log`, `screenshots/index.html` (64 PNG dari 13 alur), `predeploy.log`, `snapshot.log`, `env-equality.log`, `predeploy-active.log`, `release-summary.log` dan `prod-live-metrics.log`. Uji panel bersesi memakai emulator. Pemilik memeriksa panel produksi di HP setelah masuk.
 
+## Rilis motion-interactions revisi 2 untuk kost-web (16 Desember 2026)
+
+Sesuai [keputusan M-F](../keputusan.md#gerak-dan-interaksi-15-desember-2026), `feat/motion-interactions-v2` masuk ke `main` melalui fast-forward dari `0e622de` ke `1ecacb1`. Perubahan meliputi gelombang titik selama chatbot menunggu jawaban, gerak halaman publik dan umpan balik panel.
+
+- Lint, pemeriksaan tipe, 2.183 uji unit, 853 uji emulator dan 640 uji Playwright lulus pada commit bersih. Sebanyak 42 uji Playwright memeriksa gerak. Pada run sebelumnya, pengukuran tombol 44 px saat animasi masuk masih berjalan menghasilkan 43,99997 px. Dua uji kini menunggu gerak masuk selesai sebelum mengukur. Batas 44 px tetap berlaku tanpa pembulatan.
+- Enam kombinasi [Lighthouse lokal](lighthouse.md#16-gerak-dan-interaksi-revisi-2-16-desember-2026) dan 22 pemeriksaan JS awal lulus. Rekaman 13 alur di 360 dan 1280 px menghasilkan 26 video dan 64 tangkapan layar. Dalam rekaman HP, ketiga titik bergerak selama tiga siklus berturut-turut pada simulasi tunggu 3,2 detik.
+- Dua pemeriksaan pradeploy lulus. Dari 574 berkas unggahan, tidak ada berkas terlarang. Sebelum deploy, `kost-web-00043-5tj` melayani 100% trafik dan menjadi target pemulihan. Ekspor 13 variabel aktif ke YAML di luar repo cocok seluruhnya.
+- Deploy dari `web` ke `asia-southeast2` memakai sumber `.`, akun layanan khusus web, memori 1 GiB dan maksimum dua instans. Layanan `kost-ml` tidak berubah.
+
+| Verifikasi | Hasil |
+| --- | --- |
+| Revisi | Pada 15.05 WIB, `kost-web-00044-m4v` menerima 100% trafik. Konfigurasi, 13 variabel dan kebijakan IAM sama dengan versi sebelumnya. |
+| GET tanpa sesi dan log awal | `/health` 200, `/pengelola` 307 ke `/pengelola/masuk`. Log awal bebas ERROR, HTTP 5xx dan ConfigError. |
+| Lighthouse HP | Hanya GET dan HEAD diteruskan. Keenam putaran valid, masing-masing memblokir satu beacon. Detail B-16 lulus. Kenaikan LCP Beranda 133,43 ms melampaui batas 100 ms. |
+| Pemulihan | Pada 15.06 WIB Cloud Run mengembalikan 100% trafik ke **`kost-web-00043-5tj`**. `/health` 200. Pemeriksaan ulang konfigurasi dan status trafik pada 15.07 WIB mengonfirmasi revisi lama aktif 100%. |
+
+**Rilis dibatalkan.** Trafik terkunci ke `kost-web-00043-5tj`. Revisi siap terbaru `kost-web-00044-m4v` menerima 0% trafik. Jangan mengalihkan trafik ke `--to-latest` sebelum revisi perbaikan siap dan rilis lanjutan diizinkan.
+
+Bukti di `F:\kost-scratch\motion-v2\logs\` mencakup `index.html`, `dots-check.log`, `decode.log`, `full2-summary.log`, `predeploy.log`, `predeploy-active.log`, `release-summary.log`, `prod-live-metrics.log`, `rollback.log` dan `rollback-traffic.json`. Uji chat dan panel bersesi memakai data simulasi di emulator. Panel produksi setelah masuk belum diperiksa di HP.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
