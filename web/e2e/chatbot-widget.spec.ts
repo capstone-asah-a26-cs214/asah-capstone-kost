@@ -609,6 +609,19 @@ for (const viewport of [
       for (const pill of await page.getByTestId("chat-suggestion").all()) {
         expect((await pill.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
       }
+      if (!viewport.isMobile) {
+        // Hovering a desktop suggestion pill lifts it (-2 px); the horizontal
+        // scroll container must leave vertical room so its top border stays unclipped.
+        const suggestionsBox = page.getByTestId("chat-suggestions");
+        const firstPill = page.getByTestId("chat-suggestion").first();
+        await firstPill.hover();
+        await expect(firstPill).not.toHaveCSS("transform", "none");
+        await firstPill.evaluate((el) => Promise.all(el.getAnimations().map((anim) => anim.finished)));
+        const container = (await suggestionsBox.boundingBox())!;
+        const pill = (await firstPill.boundingBox())!;
+        expect(pill.y).toBeGreaterThanOrEqual(container.y + 2);
+        expect(pill.y + pill.height).toBeLessThanOrEqual(container.y + container.height - 2);
+      }
       await expect(page.getByTestId("chat-whatsapp-link")).toHaveCount(0);
 
       // R1.9 (round 2): "Chat pengelola" sits in the header, with the general

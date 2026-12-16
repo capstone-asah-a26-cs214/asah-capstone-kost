@@ -982,4 +982,59 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
     await expect(back).toHaveCSS("text-decoration-line", "underline");
     await expect(page.locator("main")).toHaveCount(1);
   });
+
+  test("aligns icons, values, and labels across all four spec columns on a 360 px phone even when text wraps unevenly (16 December 2026)", async ({
+    page,
+  }) => {
+    await seedRoom("E2E-D-ALIGN", {
+      roomType: "Standar",
+      monthlyPrice: 700000,
+      houseLocation: "front",
+      hasAc: false,
+      facilities: [],
+      roomLengthM: 3,
+      roomWidthM: 2,
+      status: "available",
+      statusUpdatedAt: STATUS_TIME,
+    });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await openRoom(page, "E2E-D-ALIGN");
+
+    const facts = page.getByTestId("room-facts");
+    await expect(facts.locator("dd").nth(0)).toHaveText("Rumah depan");
+    await expect(facts.locator("dd").nth(1)).toHaveText("Tanpa AC");
+    await expect(facts.locator("dd").nth(2)).toHaveText("Belum dicatat");
+    await expect(page.getByTestId("room-size-dimensions")).toHaveText("3 x 2 m");
+
+    const metrics = await facts.evaluate((dl) => {
+      const tiles = Array.from(dl.querySelectorAll<HTMLElement>(":scope > div"));
+      return tiles.map((tile) => {
+        const icon = tile.querySelector<HTMLElement>('dt > span[aria-hidden="true"]')!.getBoundingClientRect();
+        const dd = tile.querySelector<HTMLElement>("dd")!.getBoundingClientRect();
+        const dt = tile.querySelector<HTMLElement>("dt")!.getBoundingClientRect();
+        return {
+          iconTop: icon.top,
+          iconBottom: icon.bottom,
+          ddTop: dd.top,
+          ddBottom: dd.bottom,
+          dtTop: dt.top,
+        };
+      });
+    });
+
+    expect(metrics).toHaveLength(4);
+    const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
+    expect(spread(metrics.map((m) => m.iconTop))).toBeLessThanOrEqual(1);
+    expect(spread(metrics.map((m) => m.ddTop))).toBeLessThanOrEqual(1);
+    expect(spread(metrics.map((m) => m.dtTop))).toBeLessThanOrEqual(1);
+
+    const maxIconBottom = Math.max(...metrics.map((m) => m.iconBottom));
+    const minDdTop = Math.min(...metrics.map((m) => m.ddTop));
+    const maxDdBottom = Math.max(...metrics.map((m) => m.ddBottom));
+    const minDtTop = Math.min(...metrics.map((m) => m.dtTop));
+    expect(minDdTop).toBeGreaterThanOrEqual(maxIconBottom + 4);
+    expect(minDtTop).toBeGreaterThanOrEqual(maxDdBottom);
+
+    await expectFitsPhoneWidth(page);
+  });
 });

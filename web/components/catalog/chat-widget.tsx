@@ -181,12 +181,12 @@ function SuggestionPills({
   singleRow?: boolean;
 }) {
   if (suggestions.length === 0 && extra === null) return null;
-  return (
+  const list = (
     <div
       data-testid="chat-suggestions"
       className={
         singleRow
-          ? "flex h-11 flex-nowrap gap-2 overflow-x-auto overflow-y-hidden [scrollbar-width:none] *:shrink-0 *:whitespace-nowrap"
+          ? "-mx-1.5 flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden px-1.5 py-2 [scrollbar-width:none] *:shrink-0 *:whitespace-nowrap"
           : "flex flex-wrap gap-2"
       }
       role="group"
@@ -207,6 +207,10 @@ function SuggestionPills({
       {extra}
     </div>
   );
+  if (singleRow) {
+    return <div className="flex h-11 items-center">{list}</div>;
+  }
+  return list;
 }
 
 // public-figma-v4 R15.7 (Q8; design.md 6.6 [asumsi Task 12] (b)): the 28 px

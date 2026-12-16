@@ -85,16 +85,18 @@ type Props = {
 
 // One spec tile (Figma 25:141): a light blue circle with the icon, the value,
 // then the label. The <dt> comes first in the DOM and is drawn under the
-// value (flex-col-reverse); the icon sits inside the <dt>, positioned, so the
-// <dl> keeps only <div>, <dt>, and <dd>. From 1024 px (Figma 65:184) the
-// circle sits left of the value and the label (design.md 9.1 (e)).
+// value; below 1024 px each tile spans two subgrid rows of <dl> so icons,
+// values, and labels stay aligned across columns regardless of 1- vs 2-line
+// wrapping. The icon sits inside the <dt>, positioned, so the <dl> keeps only
+// <div>, <dt>, and <dd>. From 1024 px (Figma 65:184) the circle sits left of
+// the value and the label (design.md 9.1 (e)).
 function Fact({ label, icon, testId, children }: { label: string; icon: ReactNode; testId?: string; children: ReactNode }) {
   return (
     <div
       data-testid={testId}
-      className="relative flex min-w-0 flex-col-reverse items-center gap-0.5 pt-14 text-center lg:min-h-12 lg:items-start lg:justify-center lg:pt-0 lg:pl-[62px] lg:text-left"
+      className="relative row-span-2 grid min-w-0 grid-rows-subgrid justify-items-center pt-14 text-center lg:row-span-1 lg:flex lg:min-h-12 lg:flex-col-reverse lg:items-start lg:justify-center lg:gap-0.5 lg:pt-0 lg:pl-[62px] lg:text-left"
     >
-      <dt className="text-[12px] leading-4 text-ink-3">
+      <dt className="row-start-2 self-start text-[12px] leading-4 text-ink-3">
         <span
           aria-hidden="true"
           className="absolute top-0 left-1/2 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full bg-primary-soft text-primary-strong lg:top-1/2 lg:left-0 lg:translate-x-0 lg:-translate-y-1/2"
@@ -103,7 +105,7 @@ function Fact({ label, icon, testId, children }: { label: string; icon: ReactNod
         </span>
         {label}
       </dt>
-      <dd className="w-full text-[13px] leading-5 font-semibold break-words text-ink lg:text-[15px] lg:leading-[22px]">
+      <dd className="row-start-1 w-full self-start text-[13px] leading-5 font-semibold break-words text-ink lg:text-[15px] lg:leading-[22px]">
         {children}
       </dd>
     </div>
@@ -268,7 +270,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, knowSlot }: P
           width are recorded. Under the gallery on Desktop. */}
       <dl
         data-testid="room-facts"
-        className={`order-3 grid gap-2 rounded-[20px] bg-surface px-3 py-4 shadow-card lg:order-none lg:col-span-12 lg:col-start-1 lg:row-start-3 lg:gap-4 lg:p-6 ${size ? "grid-cols-4" : "grid-cols-3"}`}
+        className={`order-3 grid grid-rows-[auto_auto] gap-x-2 gap-y-1 rounded-[20px] bg-surface px-3 py-4 shadow-card lg:order-none lg:col-span-12 lg:col-start-1 lg:row-start-3 lg:grid-rows-1 lg:gap-4 lg:p-6 ${size ? "grid-cols-4" : "grid-cols-3"}`}
       >
         <Fact label="Letak" icon={<HousesIcon className="h-6 w-6" />}>
           {HOUSE_LABELS[room.houseLocation]}
