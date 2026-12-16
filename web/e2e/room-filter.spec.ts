@@ -185,9 +185,10 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     await page.goto("/");
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 2 kamar.");
 
-    // public-figma-v4 Task 6: the "Cari kamar" card is open by default without
-    // a filter (no toggle click), and uses native selects.
+    // Mobile filter starts closed by default; open it to apply filters.
     const form = page.getByTestId("room-filter-form");
+    await expect(form).toBeHidden();
+    await page.getByTestId("mobile-filter-toggle").click();
     await expect(form).toBeVisible();
     await expect(form.getByRole("link", { name: "Reset" })).toHaveCount(0);
 
@@ -222,7 +223,9 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     await page.waitForURL((url) => url.pathname === "/" && url.search === "");
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 2 kamar.");
-    // Reset leaves no filter, so the card is open again.
+    // Reset leaves no filter, and on phone the card starts closed again.
+    await expect(form).toBeHidden();
+    await page.getByTestId("mobile-filter-toggle").click();
     await expect(form).toBeVisible();
     await expect(form.getByLabel("Pendingin")).toHaveValue("");
     await expect(form.getByLabel("Rumah", { exact: true })).toHaveValue("");
@@ -410,12 +413,9 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     for (const path of ["/", "/?ac=ya&kmd=1", "/?ac=ya&rumah=belakang&tersedia=1"]) {
       await page.setViewportSize({ width: 360, height: 780 });
       await page.goto(path);
-      // public-figma-v4 R7.8: open by default without a filter, folded with one.
-      if (path === "/") {
-        await expect(page.getByTestId("room-filter-form")).toBeVisible();
-      } else {
-        await page.getByTestId("mobile-filter-toggle").click();
-      }
+      // On phone (< 768 px), "Pilih saringan" starts closed by default.
+      await expect(page.getByTestId("room-filter-form")).toBeHidden();
+      await page.getByTestId("mobile-filter-toggle").click();
       await expect(page.getByTestId("room-filter-form")).toBeVisible();
       await expectFitsPhoneWidth(page);
       await expectTouchTargets(page);
@@ -442,12 +442,12 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
           rotate: getComputedStyle(el).rotate,
           moves: getComputedStyle(el).transitionProperty !== "none",
         }));
-      // Without active filters, <details> starts open (arrow at 180deg).
-      expect(await look(), reducedMotion).toEqual({ rotate: "180deg", moves: reducedMotion === "no-preference" });
+      // On phone, <details> starts closed by default (arrow at none / 0deg).
+      expect(await look(), reducedMotion).toEqual({ rotate: "none", moves: reducedMotion === "no-preference" });
+      await summary.click();
+      await expect.poll(async () => (await look()).rotate, `${reducedMotion} opened`).toBe("180deg");
       await summary.click();
       await expect.poll(async () => (await look()).rotate, `${reducedMotion} closed`).toBe("none");
-      await summary.click();
-      await expect.poll(async () => (await look()).rotate, `${reducedMotion} reopened`).toBe("180deg");
     }
   });
 

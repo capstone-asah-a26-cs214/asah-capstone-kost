@@ -162,33 +162,26 @@ type ApiChatError = {
   };
 };
 
-// Pills that send their own text (chatbot-conversation R4.6), with an extra
-// item such as the WhatsApp option of a no_data reply (R1.5).
+// Vertical list of suggestion buttons that send their own text
+// (chatbot-conversation R4.6), with an optional extra item such as the
+// WhatsApp option of a no_data or partial reply (R1.5, R18.2). Stacked top to
+// bottom so every question reads in full on both phones and desktops.
 function SuggestionPills({
   suggestions,
   disabled,
   onPick,
   extra = null,
-  singleRow = false,
 }: {
   suggestions: string[];
   disabled: boolean;
   onPick: (text: string) => void;
   extra?: ReactNode;
-  // R6.1: the first pills keep the one-row height of the placeholder (they
-  // scroll sideways instead of wrapping), so the bottom-anchored desktop panel
-  // does not grow and the greeting never moves.
-  singleRow?: boolean;
 }) {
   if (suggestions.length === 0 && extra === null) return null;
-  const list = (
+  return (
     <div
       data-testid="chat-suggestions"
-      className={
-        singleRow
-          ? "-mx-1.5 flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden px-1.5 py-2 [scrollbar-width:none] *:shrink-0 *:whitespace-nowrap"
-          : "flex flex-wrap gap-2"
-      }
+      className="flex flex-col items-stretch gap-2"
       role="group"
       aria-label={CHAT_SUGGESTIONS_LABEL}
     >
@@ -199,7 +192,7 @@ function SuggestionPills({
           data-testid="chat-suggestion"
           disabled={disabled}
           onClick={() => onPick(text)}
-          className="inline-flex min-h-11 items-center rounded-md border border-control-line bg-surface px-3.5 text-left text-[14px] leading-5 font-semibold text-primary-strong transition-colors hover:border-primary-strong disabled:opacity-60"
+          className="flex min-h-11 w-full items-center rounded-md border border-control-line bg-surface px-3.5 py-2 text-left text-[14px] leading-5 font-semibold text-primary-strong break-words transition-colors hover:border-primary-strong hover:bg-primary-soft disabled:opacity-60"
         >
           {text}
         </button>
@@ -207,10 +200,6 @@ function SuggestionPills({
       {extra}
     </div>
   );
-  if (singleRow) {
-    return <div className="flex h-11 items-center">{list}</div>;
-  }
-  return list;
 }
 
 // public-figma-v4 R15.7 (Q8; design.md 6.6 [asumsi Task 12] (b)): the 28 px
@@ -554,7 +543,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
           rel="noopener noreferrer"
           data-testid="chat-whatsapp-link"
           data-variant="option"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-[14px] leading-5 font-semibold text-primary-strong underline underline-offset-2 transition-colors hover:decoration-2"
+          className="inline-flex min-h-11 self-start items-center gap-1.5 rounded-md px-1 text-[14px] leading-5 font-semibold text-primary-strong underline underline-offset-2 transition-colors hover:decoration-2"
         >
           <MessageIcon className="h-4 w-4 shrink-0" />
           {CHAT_WHATSAPP_OPTION_LABEL}
@@ -589,10 +578,12 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
   const panelBottomPx = launcherHidden ? launcherBottomPx : launcherBottomPx + LAUNCHER_SIZE_PX + LAUNCHER_GAP_PX;
   const launcherStyle =
     hasStickyBar && isCompact ? { bottom: `${barOffsetPx}px` } : undefined;
+  const desktopPanelHeight = `min(560px, calc(100dvh - 120px), calc(100dvh - ${panelBottomPx + 16}px))`;
   const panelStyle = !isMobile
     ? {
         bottom: `${panelBottomPx}px`,
-        maxHeight: `min(560px, calc(100dvh - 120px), calc(100dvh - ${panelBottomPx + 16}px))`,
+        height: desktopPanelHeight,
+        maxHeight: desktopPanelHeight,
       }
     : undefined;
 
@@ -641,7 +632,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
           data-chat-panel=""
           data-testid="chat-widget-panel"
           style={panelStyle}
-          className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-surface md:inset-auto md:right-4 md:h-auto md:w-[380px] md:rounded-2xl md:border md:border-card-line md:shadow-[0_12px_32px_rgb(30_42_43/0.16)] lg:right-6"
+          className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-surface md:inset-auto md:right-4 md:w-[380px] md:rounded-2xl md:border md:border-card-line md:shadow-[0_12px_32px_rgb(30_42_43/0.16)] lg:right-6"
         >
           {/* public-figma-v4 R15.1, R15.5: a blue header, a 40 px avatar on
               18% white, a white title and link, and a 44 px close button. */}
@@ -706,25 +697,25 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
 
             {showInitialSuggestions &&
               (initialSuggestions === null ? (
-                // R6.1: one row of placeholder pills while the warm-up runs;
-                // nothing sits below it, so the greeting never moves.
+                // R6.1: vertical placeholder bars matching the stacked list
+                // while the warm-up runs; the fixed panel height keeps the
+                // greeting still when suggestions arrive.
                 <div
                   data-testid="chat-suggestions-loading"
                   aria-busy="true"
                   aria-label={CHAT_SUGGESTIONS_LOADING_LABEL}
                   role="status"
-                  className="flex h-11 gap-2 overflow-hidden"
+                  className="flex flex-col gap-2"
                 >
-                  <span className="h-11 w-28 rounded-md bg-card-line" />
-                  <span className="h-11 w-36 rounded-md bg-card-line" />
-                  <span className="h-11 w-24 rounded-md bg-card-line" />
+                  <span className="h-11 w-full rounded-md bg-card-line" />
+                  <span className="h-11 w-[88%] rounded-md bg-card-line" />
+                  <span className="h-11 w-[76%] rounded-md bg-card-line" />
                 </div>
               ) : (
                 <SuggestionPills
                   suggestions={initialSuggestions}
                   disabled={isSending}
                   onPick={handleSuggestionPick}
-                  singleRow
                 />
               ))}
 

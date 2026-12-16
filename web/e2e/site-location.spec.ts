@@ -66,7 +66,11 @@ test.describe("the address and the map of the catalogue (public-catalog task 7)"
     expect(elsewhere).toEqual([]);
     expect(requests.some((request) => request.url().includes("openstreetmap"))).toBe(false);
     await expect(page.locator("iframe")).toHaveCount(0);
-    await expect(location(page).getByTestId("map-placeholder")).toContainText("Peta dimuat dari OpenStreetMap.");
+    const previewImg = location(page).getByTestId("map-placeholder").locator("img");
+    await previewImg.scrollIntoViewIfNeeded();
+    await expect(previewImg).toBeVisible();
+    await expect.poll(() => previewImg.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    await expect(location(page).getByTestId("map-source-note")).toContainText("Peta dimuat dari OpenStreetMap.");
   });
 
   test("after the tap, embeds the test point and sends OpenStreetMap only the origin as Referer (R5.3, C10)", async ({
@@ -161,9 +165,34 @@ test.describe("official Google Maps embed and place link (public-catalog task 14
     expect(elsewhere).toEqual([]);
     expect(requests.some((request) => /google\.com|gstatic\.com|openstreetmap\.org/.test(request.url()))).toBe(false);
     await expect(page.locator("iframe")).toHaveCount(0);
-    await expect(location(page).getByTestId("map-placeholder")).toContainText("Peta dimuat dari Google Maps.");
+    const previewImg = location(page).getByTestId("map-placeholder").locator("img");
+    await previewImg.scrollIntoViewIfNeeded();
+    await expect(previewImg).toBeVisible();
+    await expect.poll(() => previewImg.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    await expect(location(page).getByTestId("map-source-note")).toContainText("Peta dimuat dari Google Maps.");
     await expect(location(page).getByTestId("map-placeholder")).toHaveCSS("height", "240px");
-    await expect(location(page).getByTestId("map-attribution")).toHaveCount(0);
+    // OSM ODbL attribution stays visible while the static OSM preview image is displayed.
+    await expect(location(page).getByTestId("map-attribution")).toBeVisible();
+    await expect(location(page).getByTestId("map-attribution")).toHaveText("© kontributor OpenStreetMap");
+    await expect(location(page).getByTestId("map-attribution").getByRole("link")).toHaveAttribute("href", COPYRIGHT_URL);
+    await expectFitsPhoneWidth(page);
+  });
+
+  test("keeps text address and Google Maps link when the static preview image fails to load", async ({ page }) => {
+    const blocked = await blockGoogleMaps(page);
+    await page.route(/map-preview-osm.*\.webp/, (route) => route.abort());
+    await page.goto(`${mapsOrigin}${PAGE_PATH}`);
+
+    await location(page).getByTestId("map-placeholder").scrollIntoViewIfNeeded();
+    await expect(location(page).getByTestId("map-preview-failed")).toBeVisible();
+    await expect(location(page).getByTestId("site-address")).toHaveText(SERVER_ENV.KOST_ADDRESS);
+    await expect(location(page).getByRole("link", { name: "Buka di Google Maps" })).toHaveAttribute(
+      "href",
+      MAPS_EMBED_SERVER.mapsUrl,
+    );
+    await location(page).getByRole("button", { name: "Tampilkan peta" }).click();
+    await expect.poll(() => blocked.length).toBeGreaterThan(0);
+    await expect(location(page).locator("iframe")).toHaveCount(1);
     await expectFitsPhoneWidth(page);
   });
 

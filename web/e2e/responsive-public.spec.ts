@@ -300,13 +300,11 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
 
       // Breakpoint-specific catalog structure.
       if (vp.width < 768) {
-        // Mobile: sticky header; the "Cari kamar" toggle is open by default
-        // while no filter is active (public-figma-v4 R7.8, FV4; replaces
-        // "collapsed by default").
+        // Mobile: sticky header; "Pilih saringan" starts closed by default.
         const headerPos = await page.locator("header").evaluate((el) => getComputedStyle(el).position);
         expect(headerPos).toBe("sticky");
         await expect(page.getByTestId("mobile-filter-toggle")).toBeVisible();
-        await expect(page.getByTestId("room-filter-form")).toBeVisible();
+        await expect(page.getByTestId("room-filter-form")).toBeHidden();
         // public-redesign R6.5: list, most asked, ask, Lokasi, share, footer,
         // one under the other; public-figma-v4 Task 7 adds the status grid
         // after the list, and Task 10 removes the ask block (FV12) and adds
@@ -1062,7 +1060,11 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     expect(focusStyle?.outlineWidth).toBe("3px");
 
     // public-figma-v4 Task 6: native selects and the "Cari kamar" button.
+    // On phone, "Pilih saringan" starts closed by default; open it first.
     const form = page.getByTestId("room-filter-form");
+    if (await page.getByTestId("mobile-filter-toggle").isVisible()) {
+      await page.getByTestId("mobile-filter-toggle").click();
+    }
     await form.locator('select[name="ac"]').selectOption("ya");
     await form.locator('input[name="tersedia"]').check();
     await form.getByRole("button", { name: "Cari kamar" }).click();

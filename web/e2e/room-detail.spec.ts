@@ -203,11 +203,13 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     await openRoom(page, "E2E-D-B1");
     await expect(page.getByTestId("photo-placeholder")).toHaveText("Foto belum tersedia");
     await expect(page.getByTestId("gallery-photo")).toHaveCount(0);
-    // The only image of the room's own page is the QR Code of the share card
-    // (task 11); the cards of "Kamar lain yang mirip" (catalog-reach R4) show
-    // other rooms' photos.
+    // The only images of the room's own page are the QR Code of the share card
+    // (task 11) and the static OSM map preview in Lokasi; the cards of "Kamar
+    // lain yang mirip" (catalog-reach R4) show other rooms' photos.
     await expect(
-      page.locator('main img:not([alt^="QR Code untuk "]):not([data-testid="similar-rooms"] img)'),
+      page.locator(
+        'main img:not([alt^="QR Code untuk "]):not([data-testid="similar-rooms"] img):not([data-testid="site-location"] img)',
+      ),
     ).toHaveCount(0);
     await expect(page.getByText("Fasilitas belum dicatat.")).toBeVisible();
   });

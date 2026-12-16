@@ -63,6 +63,11 @@ for (const width of [360, 768, 1024, 1280]) {
     await expect(answer).toBeHidden();
 
     const form = page.getByTestId("room-filter-form");
+    if (width < 768) {
+      await expect(form).toBeHidden();
+      await page.getByTestId("mobile-filter-toggle").click();
+      await expect(form).toBeVisible();
+    }
     await form.locator('select[name="ac"]').selectOption("ya");
     await form.locator('button[type="submit"]').click();
     await page.waitForURL((url) => url.searchParams.get("ac") === "ya");

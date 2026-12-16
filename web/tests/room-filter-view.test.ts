@@ -27,13 +27,10 @@ const selectOf = (html: string, name: string) => html.match(new RegExp(`<select[
 const selectedValue = (html: string, name: string) => selectOf(html, name).match(/<option value="([^"]*)" selected="">/)?.[1];
 
 describe("RoomFilterForm (R2.1–R2.3, R3.3, F6, RP9; public-figma-v4 R7)", () => {
-  // public-figma-v4 Task 6 replaced "renders a plain HTML GET form with
-  // segmented radios, <details>, and no Reset link when inactive": native
-  // selects with visible labels instead of radio segments, the "Cari kamar"
-  // names, and <details> open by default without an active filter (FV4).
-  it("renders a plain HTML GET form with labelled native selects, an open <details>, and no Reset link when inactive", () => {
+  // Mobile <details> starts closed by default, whether filters are active or not.
+  it("renders a plain HTML GET form with labelled native selects, a closed <details>, and no Reset link when inactive", () => {
     const html = renderForm(EMPTY_ROOM_FILTER);
-    expect(html).toMatch(/<details[^>]*\bopen=""/);
+    expect(html).not.toMatch(/<details[^>]*\bopen=""/);
     expect(html).toContain('data-testid="mobile-filter-toggle"');
     expect(html).toContain(">Cari kamar<");
     expect(html).toMatch(/<form\b[^>]*\baction="\/"/);

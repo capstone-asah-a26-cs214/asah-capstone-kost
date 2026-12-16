@@ -21,6 +21,8 @@ test("press and release give feedback, the opening stays still and keyboard focu
   await expect(toggle).not.toHaveCSS("transform", "none");
   await page.mouse.up();
   await expect(toggle).toHaveCSS("transform", "none");
+  await expect(toggle.locator("..")).toHaveAttribute("open");
+  await toggle.press("Enter");
   await expect(toggle.locator("..")).not.toHaveAttribute("open");
   await toggle.press("Enter");
   await expect(toggle.locator("..")).toHaveAttribute("open");
@@ -39,11 +41,12 @@ test("reducing motion and printing stop all durations, including an open disclos
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const toggle = page.getByTestId("mobile-filter-toggle");
-  await toggle.tap();
   await expect(page.getByTestId("room-filter-form")).toBeHidden();
-  await expectNoMotion(page);
   await toggle.tap();
   await expect(page.getByTestId("room-filter-form")).toBeVisible();
+  await expectNoMotion(page);
+  await toggle.tap();
+  await expect(page.getByTestId("room-filter-form")).toBeHidden();
   await expectNoMotion(page);
   await page.emulateMedia({ media: "print", reducedMotion: "no-preference" });
   await expectNoMotion(page);

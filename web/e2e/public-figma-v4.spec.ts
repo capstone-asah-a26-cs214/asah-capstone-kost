@@ -183,6 +183,8 @@ test.describe("'Cari kamar' card and active filters (public-figma-v4 Task 6, R7)
     });
     await page.goto("/");
     const form = page.getByTestId("room-filter-form");
+    await expect(form).toBeHidden();
+    await page.getByTestId("mobile-filter-toggle").click();
     await expect(form).toBeVisible();
     for (const label of ["Pendingin", "Rumah", "Kamar mandi"]) {
       const select = form.getByLabel(label, { exact: true });

@@ -606,21 +606,26 @@ for (const viewport of [
       expect(greetingAfter?.x).toBe(greetingBefore?.x);
       expect(greetingAfter?.y).toBe(greetingBefore?.y);
       expect(greetingAfter?.height).toBe(greetingBefore?.height);
+      const suggestionsBox = page.getByTestId("chat-suggestions");
+      const suggestionBoxes = [];
       for (const pill of await page.getByTestId("chat-suggestion").all()) {
-        expect((await pill.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+        const box = (await pill.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        suggestionBoxes.push(box);
+      }
+      // Suggestions are stacked vertically as a full list (no horizontal scrolling).
+      const container = (await suggestionsBox.boundingBox())!;
+      expect(await suggestionsBox.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      for (let i = 0; i < suggestionBoxes.length; i += 1) {
+        expect(suggestionBoxes[i].x + suggestionBoxes[i].width).toBeLessThanOrEqual(container.x + container.width + 1);
+        if (i > 0) {
+          expect(suggestionBoxes[i].y).toBeGreaterThanOrEqual(suggestionBoxes[i - 1].y + suggestionBoxes[i - 1].height - 1);
+        }
       }
       if (!viewport.isMobile) {
-        // Hovering a desktop suggestion pill lifts it (-2 px); the horizontal
-        // scroll container must leave vertical room so its top border stays unclipped.
-        const suggestionsBox = page.getByTestId("chat-suggestions");
         const firstPill = page.getByTestId("chat-suggestion").first();
         await firstPill.hover();
         await expect(firstPill).not.toHaveCSS("transform", "none");
-        await firstPill.evaluate((el) => Promise.all(el.getAnimations().map((anim) => anim.finished)));
-        const container = (await suggestionsBox.boundingBox())!;
-        const pill = (await firstPill.boundingBox())!;
-        expect(pill.y).toBeGreaterThanOrEqual(container.y + 2);
-        expect(pill.y + pill.height).toBeLessThanOrEqual(container.y + container.height - 2);
       }
       await expect(page.getByTestId("chat-whatsapp-link")).toHaveCount(0);
 

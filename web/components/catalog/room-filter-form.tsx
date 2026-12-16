@@ -25,8 +25,9 @@ import { publicButtonClass } from "./public-button";
 // edge, and one checkbox `tersedia`. There is no room-type select and no
 // Semua/Tersedia/AC/Non-AC chip row (K4, R7.6). An empty or unknown value is
 // still ignored by parseRoomFilter (R7.4). On a phone the card folds into
-// <details>, open by default while no filter is active. In v5 the sentence
-// form above it owns the desktop primary action. GET stays independent.
+// <details>, closed by default; when filters are active, removable chips stay
+// visible outside <details> alongside the count on the summary. In v5 the
+// sentence form above it owns the desktop primary action. GET stays independent.
 
 export const FILTER_FORM_TITLE = "Pilih saringan";
 export const APPLY_FILTER_LABEL = "Cari kamar";
@@ -58,7 +59,7 @@ export function RoomFilterForm({ filter }: Props) {
 
   return (
     <div className="border-t border-card-line pt-4">
-      <details className="filter-details group" open={!active}>
+      <details className="filter-details group">
         <summary
           data-testid="mobile-filter-toggle"
           className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-control-line bg-surface px-3 text-[14px] leading-5 font-semibold text-ink transition-colors hover:border-primary md:hidden [&::-webkit-details-marker]:hidden"

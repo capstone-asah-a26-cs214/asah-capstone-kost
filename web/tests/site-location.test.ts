@@ -41,8 +41,9 @@ describe("SiteLocation (R5.1 to R5.8)", () => {
     expect(html).toContain(SHOW_MAP_LABEL);
     expect(html).toContain(MAP_SOURCE_TEXT_GOOGLE);
     expect(html).not.toContain(MAP_SOURCE_TEXT);
+    expect(html).toContain("<img");
     expect(html).not.toContain("<iframe");
-    expect(html).not.toContain(OSM_COPYRIGHT_URL);
+    expect(html).toContain(OSM_COPYRIGHT_URL);
     expect(html).toContain(`href="${TEST_MAPS_URL}"`);
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
@@ -55,6 +56,7 @@ describe("SiteLocation (R5.1 to R5.8)", () => {
     expect(html).toContain(SHOW_MAP_LABEL);
     expect(html).toContain(MAP_SOURCE_TEXT);
     expect(html).not.toContain(MAP_SOURCE_TEXT_GOOGLE);
+    expect(html).toContain("<img");
     expect(html).not.toContain("<iframe");
     expect(html).toContain(OSM_COPYRIGHT_URL);
     expect(html).toContain(`href="${googleMapsUrl(TEST_POINT.lat, TEST_POINT.lng).replace(/&/g, "&amp;")}"`);
@@ -74,6 +76,8 @@ describe("SiteLocation (R5.1 to R5.8)", () => {
     expect(html).toContain(SHOW_MAP_LABEL);
     expect(html).toContain(MAP_SOURCE_TEXT_GOOGLE);
     expect(html).not.toContain(OPEN_IN_MAPS_LABEL);
+    expect(html).toContain("<img");
+    expect(html).toContain(OSM_COPYRIGHT_URL);
     expect(html).not.toContain("<iframe");
   });
 
@@ -82,6 +86,7 @@ describe("SiteLocation (R5.1 to R5.8)", () => {
     expect(html).toContain("Alamat uji lokasi");
     expect(html).not.toContain(SHOW_MAP_LABEL);
     expect(html).not.toContain(OPEN_IN_MAPS_LABEL);
+    expect(html).not.toContain("<img");
     expect(html).not.toContain("<iframe");
     expect(html).not.toContain("map-attribution");
   });

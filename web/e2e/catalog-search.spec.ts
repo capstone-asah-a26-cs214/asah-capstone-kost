@@ -70,7 +70,12 @@ test("shows both search methods, fills the example without sending, and sends on
     await expect(field).toBeEnabled();
     await expect(field).toBeVisible();
     await expect(card.locator("form")).toHaveCount(2);
-    await expect(card.getByTestId("room-filter-form")).toBeVisible();
+    if (width < 768) {
+      await expect(card.getByTestId("mobile-filter-toggle")).toBeVisible();
+      await expect(card.getByTestId("room-filter-form")).toBeHidden();
+    } else {
+      await expect(card.getByTestId("room-filter-form")).toBeVisible();
+    }
     for (const el of [field, example, submit]) {
       expect((await el.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     }

@@ -133,6 +133,9 @@ for (const preference of ["no-preference", "reduce"] as const) {
     else await expect(search.getByRole("alert")).toHaveCSS("animation-name", "feedback-in");
 
     const form = page.getByTestId("room-filter-form");
+    if (await page.getByTestId("mobile-filter-toggle").isVisible()) {
+      await page.getByTestId("mobile-filter-toggle").click();
+    }
     await form.locator('select[name="ac"]').selectOption("ya");
     await form.locator('button[type="submit"]').click();
     await page.waitForURL((url) => url.searchParams.get("ac") === "ya");
