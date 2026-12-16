@@ -25,7 +25,13 @@ export async function expectFitsPhoneWidth(page: Page): Promise<void> {
 // header and the main content is at least 44 px high. A checkbox or radio
 // counts through the label around it, which is what the finger presses.
 export async function expectTouchTargets(page: Page): Promise<void> {
-  const small = await page.evaluate((min) => {
+  const small = await page.evaluate(async (min) => {
+    // Fractional translations can turn a 44px box into 43.99997px mid-frame.
+    // Measure after finite entrances and transitions, never a pending loop.
+    const moving = document.getAnimations().filter((animation) =>
+      animation.playState === "running" && Number.isFinite(animation.effect?.getComputedTiming().endTime),
+    );
+    await Promise.allSettled(moving.map((animation) => animation.finished));
     const found: string[] = [];
     const selector = [
       "header a",
@@ -54,7 +60,7 @@ export async function expectTouchTargets(page: Page): Promise<void> {
         target = label;
       }
       const height = target.getBoundingClientRect().height;
-      if (height < min) found.push(`${Math.round(height)} px: ${target.outerHTML.slice(0, 120)}`);
+      if (height < min) found.push(`${height} px: ${target.outerHTML.slice(0, 120)}`);
     }
     return found;
   }, MIN_TOUCH_TARGET_PX);

@@ -216,6 +216,7 @@ test.describe("'Cari kamar' card and active filters (public-figma-v4 Task 6, R7)
     for (const key of ["ac", "privateBathroom"]) {
       const chip = page.getByTestId(`filter-chip-${key}`);
       await expect(chip).toBeVisible();
+      await expect(chip).toHaveCSS("transform", "none");
       expect((await chip.boundingBox())?.height ?? 0, key).toBeGreaterThanOrEqual(44);
       // Soft chip, not a blue fill (owner decision, 11 Dec 2026).
       expect(await chip.evaluate((el) => getComputedStyle(el).backgroundColor), key).toBe(rgb("#E8EFFE"));
