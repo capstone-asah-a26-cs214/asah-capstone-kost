@@ -1294,6 +1294,17 @@ Atas persetujuan tertulis pemilik repo pada 16 Desember 2026, Cloud Run mengalih
 - Halaman `/kamar/B-16` pada `360×800`: kartu spesifikasi empat kolom (`Rumah depan`, `Tanpa AC`, `Belum dicatat`, `3 x 2 m / 6 m²`) memiliki selisih posisi atas `0 px` untuk keempat ikon, keempat nilai `<dd>`, dan keempat label `<dt>`, tanpa gulir mendatar (`scrollWidth=360`).
 - Log Cloud Run revisi `kost-web-00046-ddk`: 33 entri, `0 ERROR`, `0 HTTP 5xx`, `0 ConfigError`. Bukti lokal dan produksi tersimpan di `F:\kost-scratch\ui-fix-release\`.
 
+## Rilis pratinjau peta statis OSM, saran chatbot vertikal, dan saringan HP tertutup (16 Desember 2026)
+
+Atas persetujuan tertulis pemilik repo pada 16 Desember 2026, Cloud Run mengalihkan 100% trafik `kost-web` ke **`kost-web-00047-l6f`** (`latestRevision=true`) dari commit `3a39a4e` di `main`. Target pemulihan adalah `kost-web-00046-ddk`. Akun layanan `kost-web`, memori 1 GiB, batas 2 instans, 13 variabel lingkungan (hash identik, 0 variabel emulator), dan kebijakan IAM tidak berubah (`IAM_IDENTICAL=True`). Layanan `kost-ml` tetap pada `kost-ml-00020-xmn`.
+
+- Pengujian lokal terarah (aturan 16 Desember 2026): `tsc --noEmit` 0 error, `npm run lint` 0 error, 7 berkas uji unit terkait (234 test, termasuk `site-location`, `chat-widget`, `room-filter-view`, `dockerfile`, `design-tokens`, `public-link-style`, `repo-secrets`) lulus, dan 11 berkas uji Playwright terkait (178 test) lulus setelah penyesuaian urutan baris bawah peta dan selektor gambar detail kamar (log kegagalan putaran pertama tersimpan di `F:\kost-scratch\map-chat-filter-release\e2e-fail-1.log`). Pradeploy `predeploy-check.ps1 -Service web` lulus (`ALL_PASS=True`, 575 berkas unggahan, 0 berkas terlarang).
+- Uji asap produksi baca-saja (hanya GET; `/api/visits` dan `/api/whatsapp-clicks` dicegah, `POST /api/chat/warmup` dipenuhi tiruan lokal tanpa menyentuh Gemini): `GET /health` `200` (`status=ok`, `service=kost-web`), `GET /pengelola` tanpa sesi `307` ke `/pengelola/masuk`.
+- Halaman `/` dan `/kamar/B-16` (`360×800`): gambar pratinjau peta statis OpenStreetMap (`800×450`, 65,5 KiB) termuat lokal (`complete=true`, 0 request keluar sebelum diketuk), atribusi `© kontributor OpenStreetMap` dan tombol `"Buka di Google Maps"` tampil, alamat tanpa `?`, dan `scrollWidth=360`.
+- Beranda `/` (`360×800`): `"Pilih saringan"` tertutup bawaan (`room-filter-form` tersembunyi), dan pada `/?ac=ya&kmd=1` tetap tertutup (`Pilih saringan · 2`) dengan chip saringan aktif (`AC`, `Kamar mandi dalam`) langsung terlihat tanpa membukanya. Pada `1280×800` formulir saringan tetap terbuka (`scrollWidth=1280`).
+- Widget chatbot (`360×800` dan `1280×800`): 3 pertanyaan saran tersusun vertikal utuh tanpa gulir mendatar (`noHorizontalScroll=true`, `stackedVertically=true`).
+- Log Cloud Run revisi `kost-web-00047-l6f`: 50 entri, `0 ERROR`, `0 HTTP 5xx`, `0 ConfigError`. Bukti lokal dan produksi tersimpan di `F:\kost-scratch\map-chat-filter-release\`.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
