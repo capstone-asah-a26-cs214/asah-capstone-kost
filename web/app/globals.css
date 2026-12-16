@@ -339,8 +339,12 @@ html:has([data-panel-save-bar]) {
     .photo-dot[aria-current="true"] > span {
       transform: scale(1.55, 1.2);
     }
-    a[aria-current="true"] > img {
-      animation: selection-in var(--motion-select) var(--motion-spring);
+    /* The first selected thumbnail is static until the visitor changes photos. */
+    a[href^="#foto-"] > img {
+      transition: transform var(--motion-select) var(--motion-ease);
+    }
+    a[href^="#foto-"][aria-current="true"] > img {
+      transform: scale(1.055);
     }
 
     /* Initial viewport and anchor restoration stay still. Only elements
@@ -399,11 +403,6 @@ html:has([data-panel-save-bar]) {
       }
     }
 
-    /* Animate the new selection, not every status control in the list. */
-    [data-panel] nav a[aria-current="page"] svg,
-    [data-panel] [role="radiogroup"][aria-busy="true"] [aria-checked="true"] svg,
-    [data-panel] a[data-status][aria-current="page"] > span:last-child,
-    [data-panel] [data-photo-id] img,
     [data-chat-launcher][aria-expanded="true"] > svg {
       animation: selection-in var(--motion-select) var(--motion-spring);
     }
@@ -413,25 +412,8 @@ html:has([data-panel-save-bar]) {
         opacity: 0.5;
       }
     }
-    [data-panel] [data-choice-chip]:has(input:checked) {
-      scale: 1.035;
-    }
-    [data-panel] [data-choice-chip] {
-      transition: scale var(--motion-select) var(--motion-spring),
-        transform var(--motion-press) var(--motion-ease),
-        background-color var(--motion-hover) var(--motion-ease);
-    }
-    [data-panel-bottom-nav] a[aria-current="page"] > span {
-      animation: pill-in var(--motion-select) var(--motion-spring);
-    }
     @keyframes pill-in {
       from { transform: scaleX(0.65); }
-    }
-    [data-panel] nav:not([data-panel-bottom-nav]) a[aria-current="page"] {
-      animation: menu-in var(--motion-select) var(--motion-ease);
-    }
-    @keyframes menu-in {
-      from { transform: translateX(-10px); }
     }
     [data-theme="public"] nav a[aria-current="page"] {
       position: relative;
@@ -473,35 +455,6 @@ html:has([data-panel-save-bar]) {
     }
     @keyframes progress-sweep {
       to { transform: translateX(230%); }
-    }
-
-    /* Keep the live regions, sticky bars and focus targets mounted. */
-    [data-status-toast] > div,
-    [data-panel] p:is([role="status"], [role="alert"]):not(:empty, [data-status-toast] *),
-    [data-panel] [data-field-error],
-    [data-panel] [data-form-card],
-    [data-panel] [aria-labelledby="promotion-priority-title"] h3,
-    #teks-bagikan:target label,
-    [data-panel] [aria-labelledby="owner-actions-title"],
-    [data-panel] [aria-labelledby="summary-rooms-title"],
-    [data-panel] [aria-labelledby="occupancy-title"] > div,
-    [data-panel] [aria-labelledby="channel-insights-title"]:target > h2 {
-      animation: feedback-in var(--motion-feedback) var(--motion-ease);
-    }
-    [data-panel] dialog[open] {
-      animation: dialog-in var(--motion-feedback) var(--motion-spring);
-    }
-    @keyframes dialog-in {
-      from {
-        transform: translateY(16px) scale(0.92);
-        opacity: 0.4;
-      }
-    }
-    [data-panel] dialog[open]::backdrop {
-      animation: backdrop-in var(--motion-hover) var(--motion-ease);
-    }
-    @keyframes backdrop-in {
-      from { opacity: 0; }
     }
 
     /* Keep the full-screen chat aligned with the mobile keyboard. The

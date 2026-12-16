@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "@/components/panel/motion.css";
 
 // Every manager page (/pengelola/masuk and the panel). Since panel-figma-v4
 // Task 2 (R2.1) the font is Poppins from the root layout, like the public

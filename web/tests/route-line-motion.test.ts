@@ -11,7 +11,10 @@ import { webRoot } from "./helpers/repo-files";
 // no scroll-driven animation and no route line at all, and any animation it
 // still holds sits inside prefers-reduced-motion: no-preference.
 
-const css = readFileSync(path.join(webRoot, "app", "globals.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const css = ["app/globals.css", "components/panel/motion.css"]
+  .map((file) => readFileSync(path.join(webRoot, file), "utf8"))
+  .join("\n")
+  .replace(/\/\*[\s\S]*?\*\//g, "");
 
 describe("no scroll motion on the public pages (public-figma-v4 R2.6)", () => {
   it("has no route line, no route-line-draw keyframes, and no scroll timeline", () => {

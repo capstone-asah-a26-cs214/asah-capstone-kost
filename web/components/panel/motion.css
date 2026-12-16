@@ -1,0 +1,59 @@
+/* Load the panel's own effects with its layout. The motion tokens and
+   shared keyframes come from the root stylesheet. */
+@media (prefers-reduced-motion: no-preference) {
+  @media screen {
+    /* Animate the new selection, not every status control in the list. */
+    [data-panel] nav a[aria-current="page"] svg,
+    [data-panel] [role="radiogroup"][aria-busy="true"] [aria-checked="true"] svg,
+    [data-panel] a[data-status][aria-current="page"] > span:last-child,
+    [data-panel] [data-photo-id] img {
+      animation: selection-in var(--motion-select) var(--motion-spring);
+    }
+    [data-panel] [data-choice-chip]:has(input:checked) {
+      scale: 1.035;
+    }
+    [data-panel] [data-choice-chip] {
+      transition: scale var(--motion-select) var(--motion-spring),
+        transform var(--motion-press) var(--motion-ease),
+        background-color var(--motion-hover) var(--motion-ease);
+    }
+    [data-panel-bottom-nav] a[aria-current="page"] > span {
+      animation: pill-in var(--motion-select) var(--motion-spring);
+    }
+    [data-panel] nav:not([data-panel-bottom-nav]) a[aria-current="page"] {
+      animation: menu-in var(--motion-select) var(--motion-ease);
+    }
+    @keyframes menu-in {
+      from { transform: translateX(-10px); }
+    }
+
+    /* Keep the live regions, sticky bars and focus targets mounted. */
+    [data-status-toast] > div,
+    [data-panel] p:is([role="status"], [role="alert"]):not(:empty, [data-status-toast] *),
+    [data-panel] [data-field-error],
+    [data-panel] [data-form-card],
+    [data-panel] [aria-labelledby="promotion-priority-title"] h3,
+    #teks-bagikan:target label,
+    [data-panel] [aria-labelledby="owner-actions-title"],
+    [data-panel] [aria-labelledby="summary-rooms-title"],
+    [data-panel] [aria-labelledby="occupancy-title"] > div,
+    [data-panel] [aria-labelledby="channel-insights-title"]:target > h2 {
+      animation: feedback-in var(--motion-feedback) var(--motion-ease);
+    }
+    [data-panel] dialog[open] {
+      animation: dialog-in var(--motion-feedback) var(--motion-spring);
+    }
+    @keyframes dialog-in {
+      from {
+        transform: translateY(16px) scale(0.92);
+        opacity: 0.4;
+      }
+    }
+    [data-panel] dialog[open]::backdrop {
+      animation: backdrop-in var(--motion-hover) var(--motion-ease);
+    }
+    @keyframes backdrop-in {
+      from { opacity: 0; }
+    }
+  }
+}
