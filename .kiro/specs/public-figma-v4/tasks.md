@@ -1,6 +1,6 @@
 # Tasks — public-figma-v4
 
-- [ ] **Perbaikan 16 Desember 2026 (R4.1–4.3, R14.6, R15.13)** Hapus pemicu chatbot di kepala. Uji akses dari setiap halaman publik, ruang pencarian dan ukuran peluncur HP sebelum dan sesudah menggulir. Rilis `kost-web` dan verifikasi produksi.
+- [x] **Perbaikan 16 Desember 2026 (R4.1–4.3, R14.6, R15.13)** Hapus pemicu chatbot di kepala. Uji akses dari setiap halaman publik, ruang pencarian dan ukuran peluncur HP sebelum dan sesudah menggulir. Rilis `kost-web` dan verifikasi produksi.
 
 > **Status:** disetujui pemilik repo 10 Desember 2026 bersama `requirements.md` dan `design.md`; Q1–Q13 memakai usulan bawaan. Cakupan giliran pertama: Task 1–3, satu commit per task.
 >

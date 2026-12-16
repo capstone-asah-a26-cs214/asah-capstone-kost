@@ -1274,6 +1274,16 @@ Sesuai [keputusan M-F](../keputusan.md#gerak-dan-interaksi-15-desember-2026), `f
 
 Bukti di `F:\kost-scratch\motion-v2\logs\` mencakup `index.html`, `dots-check.log`, `decode.log`, `full2-summary.log`, `predeploy.log`, `predeploy-active.log`, `release-summary.log`, `prod-live-metrics.log`, `rollback.log` dan `rollback-traffic.json`. Uji chat dan panel bersesi memakai data simulasi di emulator. Panel produksi setelah masuk belum diperiksa di HP.
 
+## Rilis tombol chatbot publik (16 Desember 2026)
+
+Pada 16.34 WIB, Cloud Run mengalihkan 100% trafik `kost-web` ke `kost-web-00045-lmk` dari commit `a70af9d` di `main`. Target pemulihan adalah `kost-web-00044-m4v`. Akun layanan, memori 1 GiB, batas dua instans, 13 variabel lingkungan dan kebijakan IAM tetap sama. Layanan `kost-ml` tidak berubah.
+
+- `GET /health` mengembalikan 200. Tanpa sesi, `GET /pengelola` mengembalikan 307 ke `/pengelola/masuk`.
+- Pada lebar 360 dan 1280 px, header di `/`, `/biaya-dan-aturan` dan `/kamar/B-16` sudah bebas tombol chatbot. Tombol mengambang di dua halaman pertama dan tombol khusus kamar di halaman detail membuka panel. Escape menutup panel dan mengembalikan fokus. Halaman detail tidak menampilkan tombol mengambang.
+- Di beranda pada lebar 360 px, sebelumnya tombol di posisi teratas berukuran 44 × 44 px dengan jarak kanan 4 px. Setelah rilis, ukurannya 56 × 56 px dengan jarak kanan 16 px dan jarak 12 px dari bilah bawah, baik di atas, setelah digulir, maupun saat kembali ke atas.
+
+[Lihat pengujian lokal dan cakupan layar](public-figma-v4.md#tombol-chatbot-publik-16-desember-2026).
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
