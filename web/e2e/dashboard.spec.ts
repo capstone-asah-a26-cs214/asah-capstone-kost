@@ -365,6 +365,8 @@ test.describe("the v4 dashboard cards (panel-figma-v4 R7, R8)", () => {
     await expect(card.getByTestId("whatsapp-clicks-period")).toBeHidden();
     await expect(card.getByTestId("whatsapp-clicks-note")).toBeHidden();
 
+    // The clicks card is the last of the four staggered entrances.
+    await expect(card).toHaveCSS("transform", "none");
     const boxes = await Promise.all([
       page.locator('[data-testid="room-count"][data-status="available"]').boundingBox(),
       page.locator('[data-testid="room-count"][data-status="unconfirmed"]').boundingBox(),

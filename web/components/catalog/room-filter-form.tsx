@@ -151,7 +151,7 @@ export function RoomFilterForm({ filter }: Props) {
       </details>
 
       {activeChips.length > 0 && (
-        <div data-testid="active-filter-chips" className="mt-3 flex flex-wrap gap-2 md:hidden">
+        <div data-testid="active-filter-chips" className="motion-trail mt-3 flex flex-wrap gap-2 md:hidden">
           {activeChips.map((chip) => (
             <a
               key={chip.key}

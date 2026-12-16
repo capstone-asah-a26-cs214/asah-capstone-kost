@@ -47,12 +47,21 @@ for (const width of [360, 1280]) {
         else {
           const dots = loading.locator(".chat-dot");
           await expect(dots).toHaveCount(3);
-          for (const dot of await dots.all()) await expect(dot).toHaveCSS("animation-iteration-count", "1");
-          await loading.evaluate(async (node) => {
-            await Promise.all(node.getAnimations({ subtree: true }).map((effect) => effect.finished));
-          });
+          expect(await dots.evaluateAll((items) => items.map((dot) => {
+            const css = getComputedStyle(dot);
+            return [css.animationName, css.animationIterationCount, css.animationDelay];
+          }))).toEqual(["0s", "0.15s", "0.3s"].map((delay) => ["chat-dot", "infinite", delay]));
+          // Wait for two complete waves on every dot. An infinite animation
+          // has no finished promise until its element is removed.
+          await expect.poll(() => dots.evaluateAll((items) => items.filter((dot) => {
+            const [wave] = dot.getAnimations();
+            return wave?.playState === "running" && (wave.effect?.getComputedTiming().currentIteration ?? 0) >= 2;
+          }).length)).toBe(3);
           await expect(loading).toBeVisible();
-          expect(await loading.evaluate((node) => node.getAnimations({ subtree: true }).length)).toBe(0);
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await expectNoMotion(page);
+          await page.emulateMedia({ reducedMotion: "no-preference" });
+          await expect(dots.first()).toHaveCSS("animation-name", "chat-dot");
         }
       } finally {
         release();
@@ -62,7 +71,7 @@ for (const width of [360, 1280]) {
       await expect(answer).toHaveCount(1);
       await expect(page.getByTestId("chat-loading")).toHaveCount(0);
       if (reduce) await expectNoMotion(page);
-      else await expect(answer).toHaveCSS("animation-name", "feedback-in");
+      else await expect(answer).toHaveCSS("animation-name", "bubble-in");
       await page.keyboard.press("Escape");
       await expect(panel).toHaveCount(0);
       await expect(toggle).toBeFocused();
@@ -75,6 +84,7 @@ for (const width of [360, 1280]) {
       await input.press("Enter");
       const error = page.getByTestId("chat-error");
       await expect(error).toBeVisible();
+      await expect(page.getByTestId("chat-loading")).toHaveCount(0);
       await expect(error).toHaveAttribute("role", "alert");
       await expect(input).toHaveValue("Pertanyaan lain");
       await expect(answer).toHaveCount(1);

@@ -146,7 +146,7 @@ export function RoomList({ rooms, filter = null }: { rooms: AdminRoom[]; filter?
       ) : (
         <div className="space-y-2">
           <RowHeader />
-          <ul aria-label="Daftar kamar" className="space-y-3">
+          <ul key={filter} aria-label="Daftar kamar" className="motion-trail space-y-3">
             {shown.map((room) => (
               <li key={room.code}>
                 <RoomRow room={room} />

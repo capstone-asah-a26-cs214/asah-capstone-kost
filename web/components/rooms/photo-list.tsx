@@ -98,6 +98,7 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
             <li key={photo.id} data-testid="photo" data-photo-id={photo.id} className="space-y-2 rounded-2xl border border-card-line bg-surface p-4">
               <div className="flex gap-3">
                 <Image
+                  key={index}
                   src={`/foto/${code}/${photo.id}/thumb.webp`}
                   alt={photoAltText(code, photo.altText)}
                   width={96}

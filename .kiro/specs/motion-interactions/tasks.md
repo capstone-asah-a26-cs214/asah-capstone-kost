@@ -14,6 +14,11 @@ Setiap tugas satu commit sesudah pemeriksaan M-D lulus. Log, tangkapan layar dan
 - [x] 6. Kecilkan JS awal pencarian agar umpan balik juga memenuhi batas terhadap rilis lama yang diukur. Pertahankan ikon, bentuk GET, validasi dan hasil kosong. Uji utilitas URL dan aset tanpa skrip. R2, R5.2–3, R6.2.
 - [x] 7. Hapus gerak otomatis dan pengamat bagian dari detail kamar setelah TBT HP melampaui batas. Pertahankan reaksi kontrol dan galeri manual. Uji halaman publik, lalu ulangi gerbang dengan metode yang sama. R2.3–4, R5, R6.2.
 
+## Revisi 2, 16 Desember 2026
+
+- [x] 8. Terapkan gaya ceria dan gesit sesuai M-F. Uji gelombang titik sampai permintaan selesai, kartu, rincian kamar, navigasi, simpan dan urutan masuk. R1–R5.
+- [ ] 9. Bandingkan Lighthouse dan JS dengan versi sebelum perubahan. Verifikasi pada commit bersih, rekam bukti dua lebar dan jalankan prosedur rilis web. R6.
+
 ## Gerbang penutupan
 
-R6 berlaku atas gabungan seluruh tugas. Spec selesai setelah lint, tipe, kedua run penuh dan pengukuran lulus pada commit rilis. Ikuti M-E untuk rilis dan catatan hasil setelah verifikasi.
+R6 berlaku atas gabungan seluruh tugas. Spec selesai setelah lint, tipe, kedua run penuh dan pengukuran lulus pada commit rilis. Ikuti M-F untuk rilis dan catatan hasil setelah verifikasi.

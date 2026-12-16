@@ -37,7 +37,7 @@ export function QuickActions() {
       <h2 id="quick-actions-title" className="text-[18px] leading-[26px] font-semibold text-ink">
         {QUICK_ACTIONS_TITLE}
       </h2>
-      <ul className="grid grid-cols-4 gap-2">
+      <ul className="motion-trail grid grid-cols-4 gap-2">
         <li>
           <Link href={NEW_ROOM_PATH} data-testid="quick-action" className={TILE_CLASS}>
             <span aria-hidden="true" className={TILE_ICON_CLASS}>

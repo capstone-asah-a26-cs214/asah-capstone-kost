@@ -26,6 +26,7 @@ import { PanelTitle } from "./panel-title";
 import { publicButtonClass } from "./public-button";
 import { RoomGallery } from "./room-gallery";
 import { RoomStatusNote } from "./room-status";
+import { SectionEntries } from "./section-entries";
 import { SHARE_ROOM_ANCHOR, ShareRoom } from "./share-room";
 import { SimulatedLabels } from "./simulated-labels";
 import { SiteLocation } from "./site-location";
@@ -291,6 +292,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, knowSlot }: P
       {/* Facilities as chips on the page ground with a blue check. */}
       <section
         aria-labelledby="facilities-title"
+        data-motion-section=""
         className="order-4 space-y-3 rounded-[20px] bg-surface p-5 shadow-card lg:order-none lg:col-span-6 lg:col-start-1 lg:row-start-4 lg:space-y-4 lg:self-stretch lg:p-6"
       >
         <PanelTitle id="facilities-title" icon={<BedIcon className="h-5 w-5" />}>
@@ -329,6 +331,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, knowSlot }: P
       <SiteLocation
         site={site}
         wideMap
+        enterOnScroll
         className="order-6 lg:order-none lg:col-span-8 lg:col-start-1 lg:row-start-5 lg:self-stretch lg:p-6"
       />
 
@@ -397,6 +400,7 @@ export function RoomDetailPage({
         />
         {similarRoomsSlot}
       </div>
+      <SectionEntries />
       {chatbotEnabled && (
         <ChatWidget whatsappNumber={site.whatsappNumber} kostName={site.name} hasStickyBar hideLauncher />
       )}

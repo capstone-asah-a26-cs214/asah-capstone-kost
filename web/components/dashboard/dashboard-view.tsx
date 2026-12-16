@@ -88,7 +88,7 @@ function StatusBoxes({ summary }: { summary: DashboardSummary }) {
       <h2 id="room-counts-title" className="text-[13px] text-ink-3 lg:col-span-4 lg:row-start-1">
         {COUNTS_CAPTION}
       </h2>
-      <dl className="grid grid-cols-3 gap-2 lg:col-span-3 lg:row-start-2 lg:gap-4">
+      <dl className="motion-trail grid grid-cols-3 gap-2 lg:col-span-3 lg:row-start-2 lg:gap-4">
         {STATUS_ORDER.map((status) => {
           const { className, Icon } = STATUS_TILE[status];
           return (

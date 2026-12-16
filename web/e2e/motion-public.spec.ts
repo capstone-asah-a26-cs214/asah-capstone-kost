@@ -20,17 +20,19 @@ test.beforeEach(async () => {
 test.describe("fine pointer", () => {
   test.use({ hasTouch: false, isMobile: false, viewport: { width: 1280, height: 800 } });
 
-  test("hover and press affect the action while the card and cover remain still", async ({ page }) => {
+  test("hover lifts the card and zooms its cover in place, press and release respond", async ({ page }) => {
     await page.goto("/");
     const card = page.locator('.room-card[data-code="UJI-A"]');
     const label = card.getByTestId("card-go");
     await label.hover();
-    await expect(label).toHaveCSS("transform", "matrix(1, 0, 0, 1, 2, 0)");
+    await expect(label).toHaveCSS("transform", "matrix(1, 0, 0, 1, 5, 0)");
+    await expect(card).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -5)");
+    await expect(card.locator("img")).toHaveCSS("transform", "matrix(1.055, 0, 0, 1.055, 0, 0)");
+    await expect(card.locator("img").locator("..")).toHaveCSS("overflow", "hidden");
     await page.mouse.down();
     try {
-      await expect(label).toHaveCSS("transform", "matrix(0.98, 0, 0, 0.98, 0, 0)");
-      await expect(card).toHaveCSS("transform", "none");
-      await expect(card.locator("img")).toHaveCSS("transform", "none");
+      await expect(label).toHaveCSS("transform", "matrix(0.96, 0, 0, 0.96, 0, 0)");
+      await expect(card).toHaveCSS("transform", "matrix(0.98, 0, 0, 0.98, 0, 0)");
     } finally {
       await page.mouse.move(1, 1);
       await page.mouse.up();
@@ -38,6 +40,8 @@ test.describe("fine pointer", () => {
     await expect(label).toHaveCSS("transform", "none");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await label.hover();
+    await expect(card).toHaveCSS("transform", "none");
+    await expect(card.locator("img")).toHaveCSS("transform", "none");
     await expect(label).toHaveCSS("transform", "none");
     await expectNoMotion(page);
   });
@@ -113,12 +117,17 @@ for (const preference of ["no-preference", "reduce"] as const) {
       await expect(search).toHaveAttribute("aria-busy", "true");
       await expect(search.getByRole("status")).toHaveText("Memahami pencarian…");
       if (preference === "reduce") await expectNoMotion(page);
-      else await expect(search.getByRole("status")).toHaveCSS("animation-name", "feedback-in");
+      else {
+        const progress = search.getByRole("status");
+        await expect(progress).toHaveCSS("animation-name", "feedback-in");
+        expect(await progress.evaluate((el) => getComputedStyle(el, "::after").animationName)).toBe("progress-sweep");
+      }
     } finally {
       release();
     }
     await expect(search.getByRole("alert")).toContainText("Gunakan saringan biasa.");
     await expect(search).toHaveAttribute("aria-busy", "false");
+    expect(await search.locator('[role="status"]').evaluate((el) => getComputedStyle(el, "::after").animationName)).toBe("none");
     await expect(field).toBeEnabled();
     if (preference === "reduce") await expectNoMotion(page);
     else await expect(search.getByRole("alert")).toHaveCSS("animation-name", "feedback-in");

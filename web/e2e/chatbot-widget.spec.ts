@@ -35,9 +35,6 @@ let standIn: Server | null = null;
 const standInRequests: Array<{ method: string; url: string; body: string }> = [];
 type StandInMode = "answer" | "clarify" | "greeting" | "no_data" | "handoff" | "location" | "partial";
 let standInMode: StandInMode = "answer";
-// The stand-in answers POST /chat/suggestions after this delay, so the
-// placeholder pills can be seen (chatbot-conversation R6.1).
-let warmupDelayMs = 0;
 
 // Contract 0.11 answers of the stand-in kost-ml; every text is made up.
 const WARMUP_SUGGESTIONS = ["Kamar mana yang tersedia?", "Berapa harga kamar non-AC?", "Boleh membawa hewan peliharaan?"];
@@ -137,10 +134,8 @@ async function startMlStandIn(): Promise<void> {
         return;
       }
       if (req.url === "/chat/suggestions") {
-        setTimeout(() => {
-          res.writeHead(200, { "Content-Type": "application/json" });
-          res.end(JSON.stringify({ suggestions: WARMUP_SUGGESTIONS }));
-        }, warmupDelayMs);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ suggestions: WARMUP_SUGGESTIONS }));
         return;
       }
       if (req.url === "/chat") {
@@ -179,7 +174,6 @@ test.beforeEach(async () => {
   });
   standInRequests.length = 0;
   standInMode = "answer";
-  warmupDelayMs = 0;
 });
 
 test.afterEach(async () => {
@@ -578,7 +572,7 @@ for (const viewport of [
     browser,
   }) => {
     await startMlStandIn();
-    warmupDelayMs = 1_200;
+    const warmup = Promise.withResolvers<void>();
     const context = await browser.newContext({
       baseURL: serverUrl(SERVERS[0].port),
       viewport: { width: viewport.width, height: viewport.height },
@@ -589,6 +583,10 @@ for (const viewport of [
     });
     try {
       const page = await context.newPage();
+      await page.route("**/api/chat/warmup", async (route) => {
+        await warmup.promise;
+        await route.continue();
+      });
       await page.goto("/");
       await page.getByTestId("chat-widget-toggle").click();
 
@@ -597,7 +595,11 @@ for (const viewport of [
       await expect(greeting).toBeVisible();
       await expect(page.getByTestId("chat-suggestions-loading")).toBeVisible();
       await expect(page.getByTestId("chat-suggestions-loading")).toHaveAttribute("aria-busy", "true");
+      // Isolate the arrival of the suggestions from the panel entrance.
+      await expect(page.getByTestId("chat-widget-panel")).toHaveCSS("transform", "none");
+      await expect(page.getByTestId("chat-suggestions-loading")).toBeVisible();
       const greetingBefore = await greeting.boundingBox();
+      warmup.resolve();
       await expect(page.getByTestId("chat-suggestion")).toHaveText(WARMUP_SUGGESTIONS);
       await expect(page.getByTestId("chat-suggestions-loading")).toHaveCount(0);
       const greetingAfter = await greeting.boundingBox();
@@ -757,6 +759,7 @@ for (const viewport of [
       await expect(reopened.getByTestId("chat-message-user")).toHaveCount(0);
       await expect(reopened.getByTestId("chat-message-assistant")).toHaveCount(0);
     } finally {
+      warmup.resolve();
       await context.close();
     }
   });

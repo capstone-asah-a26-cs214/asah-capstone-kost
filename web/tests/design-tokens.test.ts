@@ -20,7 +20,7 @@ import { listFiles, webRoot } from "./helpers/repo-files";
 // tokens" (docs/testing/panel-figma-v4.md lists each old test and its
 // replacement).
 
-const tampilan = readFileSync(path.join(webRoot, "..", "docs", "tampilan.md"), "utf8");
+const tampilan = readFileSync(path.join(webRoot, "..", "docs", "tampilan.md"), "utf8").replaceAll("\r\n", "\n");
 const globalsCss = readFileSync(path.join(webRoot, "app", "globals.css"), "utf8");
 const read = (file: string) => readFileSync(path.join(webRoot, file), "utf8");
 

@@ -246,17 +246,20 @@ html:has([data-panel-save-bar]) {
   }
 }
 
-/* motion-interactions M-B. Keep focus outlines immediate, including on
-   controls using Tailwind's broader transition-colors utility. */
+/* Motion is opt-in for screens. Keep focus outlines and disabled states instant. */
 :root {
-  --motion-fast: 120ms;
-  --motion-base: 180ms;
-  --motion-enter: 240ms;
+  --motion-press: 100ms;
+  --motion-hover: 220ms;
+  --motion-select: 280ms;
+  --motion-feedback: 360ms;
+  --motion-enter: 480ms;
+  --motion-step: 55ms;
+  --motion-cycle: 900ms;
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-spring: cubic-bezier(0.22, 1.48, 0.4, 1);
 }
 
 @media screen {
-  /* An immediate, non-moving cue also works with reduced motion. */
   :where(a[href]:not(.room-card), button:enabled, summary, [data-choice-chip]):active {
     text-decoration-line: underline;
   }
@@ -264,159 +267,292 @@ html:has([data-panel-save-bar]) {
 
 @media (prefers-reduced-motion: no-preference) {
   @media screen {
+    /* Press quickly, then spring back on release. Never interpolate the
+       translate used to position the launcher and gallery controls. */
     :where(a[href], button:enabled, summary, [data-choice-chip], .transition-colors) {
-      transition-property: transform, color, background-color, border-color;
-      transition-duration: var(--motion-fast);
-      transition-timing-function: var(--motion-ease);
+      transition-property: transform, color, background-color, border-color, box-shadow;
+      transition-duration: var(--motion-hover);
+      transition-timing-function: var(--motion-spring), var(--motion-ease), var(--motion-ease),
+        var(--motion-ease), var(--motion-ease);
     }
-
-    :where(button:enabled, summary, [data-choice-chip]):active {
-      transform: scale(0.98);
-    }
-
-    /* A card's cover stays still, even when it is the LCP image. */
-    a[href]:not(.room-card):active {
-      transform: translateY(1px);
-    }
-
-    /* Chevrons keep their immediate group-open direction. */
-    summary .transition-transform {
-      transition: opacity var(--motion-fast) var(--motion-ease);
-    }
-    summary:active .transition-transform {
-      opacity: 0.8;
-    }
-
-    /* The catalogue uses transform, never the size of the disclosure. */
-    details[name="home-faq"] summary [data-icon="plus"] {
-      rotate: none;
-      transition: transform var(--motion-base) var(--motion-ease);
-    }
-    details[name="home-faq"][open] > summary [data-icon="plus"] {
-      transform: rotate(45deg);
-    }
-
-    /* Only the action label moves. Neither the card nor its photo moves. */
-    .room-action {
-      transition: transform var(--motion-fast) var(--motion-ease);
-    }
-    @media (hover: hover) {
-      .room-card:hover .room-action {
-        transform: translateX(2px);
+    @media (hover: hover) and (pointer: fine) {
+      :where(button:enabled, a.transition-colors, a[data-status], [data-choice-chip]):hover {
+        transform: translateY(-2px);
+      }
+      [data-chat-launcher]:hover:not(:active) {
+        transform: translateY(-3px) scale(1.06);
+        box-shadow: var(--shadow-front);
       }
     }
-    .room-card:active .room-action {
-      transform: scale(0.98);
+    :where(button:enabled, a[href], summary, [data-choice-chip]):active {
+      transform: scale(0.96);
+      transition-duration: var(--motion-press);
+      transition-timing-function: var(--motion-ease);
     }
-    .photo-dot[aria-current="true"] > span {
-      transform: scale(1.2);
+    summary :is(.transition-transform, [data-icon="plus"]) {
+      transition: rotate var(--motion-select) var(--motion-spring);
+    }
+    /* The exclusive FAQ remains a native disclosure, even without JS.
+       Only its non-interactive answer can be clipped while closing. */
+    @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+      details[name="home-faq"]::details-content {
+        interpolate-size: allow-keywords;
+        block-size: 0;
+        overflow: clip;
+        transition: block-size var(--motion-select) var(--motion-ease),
+          content-visibility var(--motion-select) allow-discrete;
+      }
+      details[name="home-faq"][open]::details-content {
+        block-size: auto;
+      }
     }
 
-    /* The result and its count stay together. No animation on individual
-       rows, the main title, the opening banner or the gallery images. */
+    /* A stationary list item keeps the hover target stable as its card lifts. */
+    .room-card img {
+      transition: transform var(--motion-enter) var(--motion-ease);
+    }
+    .room-action {
+      transition: transform var(--motion-select) var(--motion-spring);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .room-entry:hover .room-card:not(:active) {
+        transform: translateY(-5px);
+        box-shadow: 0 14px 30px rgb(38 69 153 / 0.18);
+      }
+      .room-card:hover img {
+        transform: scale(1.055);
+      }
+      .room-card:hover .room-action {
+        transform: translateX(5px);
+      }
+    }
+    .room-card:active {
+      transform: scale(0.98);
+    }
+    .room-card:active .room-action {
+      transform: scale(0.96);
+    }
+    .photo-dot > span {
+      transition: transform var(--motion-select) var(--motion-spring),
+        background-color var(--motion-hover) var(--motion-ease);
+    }
+    .photo-dot[aria-current="true"] > span {
+      transform: scale(1.55, 1.2);
+    }
+    a[aria-current="true"] > img {
+      animation: selection-in var(--motion-select) var(--motion-spring);
+    }
+
+    /* Initial viewport and anchor restoration stay still. Only elements
+       already observed below the fold get the entrance when scrolled in. */
+    [data-motion-section="entered"] {
+      animation: section-in var(--motion-enter) var(--motion-ease);
+    }
+    @media (48rem <= width < 64rem) {
+      .room-entry[data-motion-section="entered"]:nth-child(even) {
+        animation-delay: var(--motion-step);
+        animation-fill-mode: backwards;
+      }
+    }
+    @keyframes section-in {
+      from {
+        transform: translateY(24px);
+        opacity: 0.35;
+      }
+    }
+
+    /* Only the first six items stagger. No hidden pre-hydration state. */
+    [data-panel] [aria-labelledby="whatsapp-clicks-title"] {
+      --step: 3;
+    }
+    [data-panel] [aria-labelledby="whatsapp-clicks-title"],
+    :is([data-motion-section="entered"], [data-panel]) .motion-trail > :nth-child(-n+6),
+    .filter-details + .motion-trail > :nth-child(-n+6) {
+      animation: trail-in var(--motion-feedback) var(--motion-ease)
+        calc(var(--step, 0) * var(--motion-step)) backwards;
+    }
+    .motion-trail > :nth-child(2) { --step: 1; }
+    .motion-trail > :nth-child(3) { --step: 2; }
+    .motion-trail > :nth-child(4) { --step: 3; }
+    .motion-trail > :nth-child(5) { --step: 4; }
+    .motion-trail > :nth-child(6) { --step: 5; }
+    @keyframes trail-in {
+      from {
+        transform: translateY(12px);
+        opacity: 0.4;
+      }
+    }
     form[aria-labelledby="catalog-query-title"] :is([role="status"]:not(:empty), [role="alert"]),
     #kamar > [data-filtered],
     #kamar:target > div:not([data-filtered]) > #all-rooms-title,
     [data-motion-section]:target h2,
-    details[name="home-faq"][open] > p {
-      animation: feedback-in var(--motion-base) var(--motion-ease);
+    #bagikan:target label,
+    #bagikan [role="status"]:not(:empty),
+    details[name="home-faq"][open] > p,
+    [data-panel] details[open] > :not(summary) {
+      animation: feedback-in var(--motion-feedback) var(--motion-ease);
     }
     @keyframes feedback-in {
       from {
-        transform: translateY(3px);
-        opacity: 0.82;
+        transform: translateY(12px);
+        opacity: 0.45;
       }
     }
 
-    [data-motion-section="entered"] {
-      animation: section-in var(--motion-enter) var(--motion-ease);
-    }
-    @keyframes section-in {
-      from {
-        transform: translateY(8px);
-        opacity: 0.8;
-      }
-    }
-
-    /* Motion follows the real selection or pending state. Avoid starting
-       animations in every status row when the room list first appears. */
+    /* Animate the new selection, not every status control in the list. */
     [data-panel] nav a[aria-current="page"] svg,
-    [data-panel] [role="radiogroup"][aria-busy="true"] [aria-checked="true"] svg {
-      animation: selection-in var(--motion-base) var(--motion-ease);
+    [data-panel] [role="radiogroup"][aria-busy="true"] [aria-checked="true"] svg,
+    [data-panel] a[data-status][aria-current="page"] > span:last-child,
+    [data-panel] [data-photo-id] img,
+    [data-chat-launcher][aria-expanded="true"] > svg {
+      animation: selection-in var(--motion-select) var(--motion-spring);
     }
     @keyframes selection-in {
       from {
-        transform: scale(0.9);
-        opacity: 0.8;
+        transform: scale(0.62) rotate(-12deg);
+        opacity: 0.5;
       }
     }
-    [data-panel] form[aria-busy="true"] [data-panel-save-bar] button:disabled,
+    [data-panel] [data-choice-chip]:has(input:checked) {
+      scale: 1.035;
+    }
+    [data-panel] [data-choice-chip] {
+      transition: scale var(--motion-select) var(--motion-spring),
+        transform var(--motion-press) var(--motion-ease),
+        background-color var(--motion-hover) var(--motion-ease);
+    }
+    [data-panel-bottom-nav] a[aria-current="page"] > span {
+      animation: pill-in var(--motion-select) var(--motion-spring);
+    }
+    @keyframes pill-in {
+      from { transform: scaleX(0.65); }
+    }
+    [data-panel] nav:not([data-panel-bottom-nav]) a[aria-current="page"] {
+      animation: menu-in var(--motion-select) var(--motion-ease);
+    }
+    @keyframes menu-in {
+      from { transform: translateX(-10px); }
+    }
+    [data-theme="public"] nav a[aria-current="page"] {
+      position: relative;
+    }
+    [data-theme="public"] nav a[aria-current="page"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 12px 4px;
+      height: 2px;
+      border-radius: 2px;
+      background: currentColor;
+      animation: pill-in var(--motion-select) var(--motion-spring);
+    }
+
+    /* Pending feedback follows the real operation, never a timer. */
+    form[aria-busy="true"] button[type="submit"]:disabled,
     [data-status-toast] button:disabled {
-      animation: save-press var(--motion-fast) var(--motion-ease);
+      animation: save-press var(--motion-select) var(--motion-spring);
     }
     @keyframes save-press {
-      from {
-        transform: scale(0.98);
-      }
+      from { transform: scale(0.94); }
+    }
+    form[aria-busy="true"] [data-panel-save-bar]::before,
+    form[aria-labelledby="catalog-query-title"][aria-busy="true"] [role="status"]::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto auto 0;
+      height: 3px;
+      width: 30%;
+      border-radius: 3px;
+      background: var(--color-primary);
+      animation: progress-sweep var(--motion-cycle) ease-in-out infinite alternate;
+    }
+    form[aria-labelledby="catalog-query-title"][aria-busy="true"] [role="status"] {
+      position: relative;
+    }
+    form[aria-labelledby="catalog-query-title"][aria-busy="true"] [role="status"]::after {
+      inset: auto auto -3px 0;
+    }
+    @keyframes progress-sweep {
+      to { transform: translateX(230%); }
     }
 
-    /* Keep sticky bars, the persistent live region and its focus targets
-       mounted. Only the new message and the dialog content enter. */
+    /* Keep the live regions, sticky bars and focus targets mounted. */
     [data-status-toast] > div,
     [data-panel] p:is([role="status"], [role="alert"]):not(:empty, [data-status-toast] *),
-    [data-panel] dialog[open] {
-      animation: feedback-in var(--motion-base) var(--motion-ease);
-    }
-    [data-panel] dialog[open]::backdrop {
-      animation: backdrop-in var(--motion-fast) var(--motion-ease);
-    }
-    @keyframes backdrop-in {
-      from {
-        opacity: 0;
-      }
-    }
-
-    /* Apply the cue to whole results, never count up or stagger rows.
-       The month heading, printed layout and report figures stay intact. */
+    [data-panel] [data-field-error],
+    [data-panel] [data-form-card],
     [data-panel] [aria-labelledby="promotion-priority-title"] h3,
     #teks-bagikan:target label,
     [data-panel] [aria-labelledby="owner-actions-title"],
     [data-panel] [aria-labelledby="summary-rooms-title"],
     [data-panel] [aria-labelledby="occupancy-title"] > div,
     [data-panel] [aria-labelledby="channel-insights-title"]:target > h2 {
-      animation: feedback-in var(--motion-base) var(--motion-ease);
+      animation: feedback-in var(--motion-feedback) var(--motion-ease);
+    }
+    [data-panel] dialog[open] {
+      animation: dialog-in var(--motion-feedback) var(--motion-spring);
+    }
+    @keyframes dialog-in {
+      from {
+        transform: translateY(16px) scale(0.92);
+        opacity: 0.4;
+      }
+    }
+    [data-panel] dialog[open]::backdrop {
+      animation: backdrop-in var(--motion-hover) var(--motion-ease);
+    }
+    @keyframes backdrop-in {
+      from { opacity: 0; }
     }
 
-    /* Keep the full-screen dialog and the focused input in place. The
-       launcher regains its normal colours as soon as the dialog closes. */
+    /* Keep the full-screen chat aligned with the mobile keyboard. The
+       desktop sheet grows from its launcher in the bottom right corner. */
     [data-chat-panel] {
-      animation: chat-open var(--motion-enter) var(--motion-ease);
+      animation: chat-open var(--motion-feedback) var(--motion-ease);
+      transform-origin: bottom right;
+    }
+    @media (min-width: 48rem) {
+      [data-chat-panel] {
+        --chat-scale: 0.88;
+        animation-timing-function: var(--motion-spring);
+      }
     }
     @keyframes chat-open {
       from {
-        opacity: 0.82;
+        transform: translateY(24px) scale(var(--chat-scale, 1));
+        opacity: 0.35;
       }
     }
-    [data-chat-launcher][aria-expanded="true"] > svg,
-    [data-chat-new],
+    [data-chat-new] {
+      animation: bubble-in var(--motion-feedback) var(--motion-spring) backwards;
+    }
+    [data-chat-new][data-reply-type] {
+      --bubble-x: -12px;
+      animation-delay: var(--motion-step);
+    }
+    @keyframes bubble-in {
+      from {
+        /* Slide within the 16px gutters without resizing links or avatars. */
+        transform: translateX(var(--bubble-x, 12px));
+        opacity: 0.3;
+      }
+    }
     [data-chat-panel] [role="alert"] {
-      animation: feedback-in var(--motion-base) var(--motion-ease);
+      animation: feedback-in var(--motion-feedback) var(--motion-ease);
     }
 
-    /* The waiting text lasts for the request. The dots move just once. */
+    /* isSending mounts this decoration for exactly the pending request. */
     .chat-dot {
-      animation: chat-dot var(--motion-enter) var(--motion-ease);
+      animation: chat-dot var(--motion-cycle) ease-in-out infinite;
     }
     .chat-dot:nth-child(2) {
-      animation-delay: var(--motion-fast);
+      animation-delay: calc(var(--motion-cycle) / 6);
     }
     .chat-dot:nth-child(3) {
-      animation-delay: var(--motion-enter);
+      animation-delay: calc(var(--motion-cycle) / 3);
     }
     @keyframes chat-dot {
-      50% {
-        transform: translateY(-3px);
-      }
+      0%, 50%, 100% { transform: translateY(0); }
+      25% { transform: translateY(-5px); }
     }
   }
 }

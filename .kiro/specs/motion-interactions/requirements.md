@@ -1,8 +1,8 @@
 # Kebutuhan gerak dan interaksi
 
-Disetujui sekaligus oleh pemilik repo melalui /goal, 15 Desember 2026, tanpa tinjauan per fase; ditinjau ulang setelah rilis.
+Revisi 2, 16 Desember 2026. Pemilik memilih gerak ceria dan gesit untuk publik dan panel serta meminta indikator chat terus bergerak selama menunggu.
 
-[Keputusan M-A–M-E](../../../docs/keputusan.md#gerak-dan-interaksi-15-desember-2026) · [Rancangan](design.md) · [Tugas](tasks.md)
+[Keputusan M-A–M-F](../../../docs/keputusan.md#gerak-dan-interaksi-15-desember-2026) · [Rancangan](design.md) · [Tugas](tasks.md)
 
 ## R1 · Kontrol yang dapat dikenali
 
@@ -26,7 +26,8 @@ Sebagai calon penghuni, saya ingin membedakan proses pencarian, hasil dan inform
 Sebagai pengunjung, saya ingin tahu kapan chat terbuka, pesan dikirim dan jawaban tersedia.
 
 1. WHEN panel dibuka atau ditutup, THE SYSTEM SHALL mempertahankan fokus isian, batas Tab, Escape, kunci gulir dan pengembalian fokus ke pemicu.
-2. WHEN pesan baru muncul atau permintaan berjalan, THE SYSTEM SHALL memberi isyarat singkat sambil mempertahankan teks tunggu dan pengumuman jawaban. IF masukan kosong, batas tercapai atau layanan gagal, THEN THE SYSTEM SHALL menjaga pesan koreksi, jawaban cadangan dan jalan ke pengelola sesuai keadaan semula.
+2. WHEN pesan baru muncul atau permintaan berjalan, THE SYSTEM SHALL memberi isyarat pada giliran terbaru dan mempertahankan teks tunggu serta pengumuman jawaban. IF masukan kosong, batas tercapai atau layanan gagal, THEN THE SYSTEM SHALL menjaga pesan koreksi, jawaban cadangan dan jalan ke pengelola sesuai keadaan semula.
+3. WHILE chat terbuka dan pengiriman berlangsung dengan gerak normal, THE SYSTEM SHALL menggerakkan tiga titik bergantian sampai balasan, batas atau kesalahan diterima. Titik dekoratif tidak diumumkan ulang dan hilang saat status tunggu berakhir.
 
 ## R4 · Panel pengelola
 
@@ -43,12 +44,12 @@ Sebagai pengguna yang mengurangi gerak, mematikan JavaScript atau mencetak lapor
 1. WHILE preferensi gerak dikurangi atau media cetak aktif, THE SYSTEM SHALL meniadakan animasi dan durasi transisi termasuk warna dan elemen semu. Cetak Ringkasan serta poster harus tetap sesuai A4. WHILE gerak dikurangi, THE SYSTEM SHALL melewati gulir halus.
 2. WHILE JavaScript mati, THE SYSTEM SHALL tetap menampilkan isi server yang boleh dibaca, saringan, tautan dan rincian bawaan. Fitur yang memerlukan JavaScript seperti masuk, chat dan simpan tetap mengikuti batasnya.
 3. WHEN halaman tampil di 360, 768, 1024 atau 1280 px, THE SYSTEM SHALL menjaga ukuran, susunan, area sentuh, kontras, fokus, urutan Tab dan pengumuman status tanpa luapan baru. Informasi tidak boleh bergantung pada gerak.
-4. WHEN efek ditampilkan, THE SYSTEM SHALL memakai token 120–300 ms bersama, transformasi dan opasitas, serta warna, batas atau bayangan v4/v5 untuk sorot dan tekan. Pergeseran masuk maksimal 12 px, rangkaian maksimal tiga elemen. Tanpa parallax, kedipan lebih dari tiga kali per detik, gerak otomatis melebihi lima detik, pengulangan terus-menerus atau carousel otomatis.
+4. WHEN efek ditampilkan, THE SYSTEM SHALL mengikuti token 100–480 ms, jarak masuk maksimal 24 px dan rangkaian maksimal enam elemen dengan jeda 55 ms. Kartu boleh terangkat 5 px dan foto di dalam bingkai boleh membesar saat disorot. Hanya indikator proses aktif boleh berulang, dengan siklus 900 ms. Tanpa parallax, kedipan cepat atau carousel otomatis.
 
 ## R6 · Bukti dan rilis
 
 Sebagai pemilik, saya ingin bukti keterbacaan, kinerja dan kesiapan pemulihan.
 
-1. WHEN implementasi diuji, THE SYSTEM SHALL tetap memakai komponen server, dependensi dan kontrak yang ada. Uji unit, emulator dan E2E penuh wajib lulus pada commit rilis, beserta lint dan tipe. Sediakan tangkapan layar alur utama di 360 dan 1280 px sesuai arahan pemilik pada 16 Desember 2026.
+1. WHEN implementasi diuji, THE SYSTEM SHALL tetap memakai komponen server, dependensi dan kontrak yang ada. Uji unit, emulator dan E2E penuh wajib lulus pada commit rilis, beserta lint dan tipe. Sediakan video dan tangkapan layar alur utama di 360 dan 1280 px.
 2. WHEN membandingkan median tiga putaran Lighthouse lokal HP dan desktop per rute serta produksi HP untuk Beranda dan satu detail kamar, THE SYSTEM SHALL mempertahankan Accessibility, Best Practices dan SEO, dengan batas penurunan Performance 2 poin, CLS ≤ 0,01, kenaikan TBT ≤ 50 ms, LCP ≤ 100 ms dan JS awal ≤ 5 KB gzip. IF efek menyebabkan kegagalan, THEN THE SYSTEM SHALL mengurangi atau menghilangkannya dengan metode ukur tetap.
-3. WHEN seluruh gerbang lulus, THE SYSTEM SHALL merilis hanya `kost-web` sesuai M-E dan memeriksa revisi, trafik, kebijakan akses, log, kesehatan, akses anonim dan Lighthouse tanpa POST. IF deploy atau verifikasi gagal, THEN THE SYSTEM SHALL mengembalikan trafik ke revisi semula, memeriksa kesehatan dan menghentikan proses rilis. Hasil dicatat apa adanya.
+3. WHEN seluruh gerbang lulus, THE SYSTEM SHALL merilis hanya `kost-web` sesuai M-F dan memeriksa revisi, trafik, kebijakan akses, log, kesehatan, akses anonim dan Lighthouse tanpa POST. IF deploy atau verifikasi gagal, THEN THE SYSTEM SHALL mengembalikan trafik ke revisi semula, memeriksa kesehatan dan menghentikan proses rilis. Hasil dicatat apa adanya.

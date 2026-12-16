@@ -37,6 +37,12 @@ for (const width of [360, 1280]) {
 
       test("menu, arrow keys, one save and Undo keep the live region", async ({ page }) => {
         await page.goto("/pengelola");
+        const counters = page.getByTestId("room-count");
+        if (reduce) await expectNoMotion(page);
+        else {
+          await expect(counters.first()).toHaveCSS("animation-name", "trail-in");
+          await expect(counters.nth(2)).toHaveCSS("animation-delay", "0.11s");
+        }
         const menu = page.locator('nav[aria-label="Navigasi panel"]:visible');
         await menu.locator('a[href="/pengelola/kamar"]').click();
         const active = menu.locator('[aria-current="page"]');
@@ -93,11 +99,15 @@ for (const width of [360, 1280]) {
           await expect(submit).toBeDisabled();
           await expect(submit).toHaveText("Menyimpan…");
           if (reduce) await expectNoMotion(page);
-          else await expect(submit).toHaveCSS("animation-name", "save-press");
+          else {
+            await expect(submit).toHaveCSS("animation-name", "save-press");
+            expect(await bar.evaluate((el) => getComputedStyle(el, "::before").animationName)).toBe("progress-sweep");
+          }
         } finally {
           save.release();
         }
         await expect(bar.getByRole("status")).toHaveText("Perubahan tersimpan.");
+        expect(await bar.evaluate((el) => getComputedStyle(el, "::before").animationName)).toBe("none");
         await expect(submit).toBeEnabled();
         expect(save.count()).toBe(1);
         if (reduce) await expectNoMotion(page);
@@ -117,7 +127,7 @@ for (const width of [360, 1280]) {
         await expect(dialog.getByRole("button", { name: "Batal" })).toBeFocused();
         if (reduce) await expectNoMotion(page);
         else {
-          await expect(dialog).toHaveCSS("animation-name", "feedback-in");
+          await expect(dialog).toHaveCSS("animation-name", "dialog-in");
           expect(await dialog.evaluate((el) => getComputedStyle(el, "::backdrop").animationName)).toBe("backdrop-in");
         }
         await page.keyboard.press("Escape");

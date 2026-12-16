@@ -301,7 +301,7 @@ export function MaintenanceManager({
             {totalCount === 0 ? MAINTENANCE_EMPTY_TEXT : MAINTENANCE_NO_MATCH_TEXT}
           </p>
         ) : (
-          <ul data-testid="maintenance-list" className="space-y-3">
+          <ul data-testid="maintenance-list" className="motion-trail space-y-3">
             {logs.map((log) => (
               <MaintenanceItem
                 key={log.id}

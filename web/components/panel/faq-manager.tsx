@@ -203,7 +203,7 @@ export function FaqManager({ entries }: { entries: readonly AdminFaqEntry[] }) {
       {/* Summary counts */}
       <dl
         data-testid="faq-summary"
-        className="grid grid-cols-3 gap-2.5 rounded-2xl border border-card-line bg-surface p-4 text-center"
+        className="motion-trail grid grid-cols-3 gap-2.5 rounded-2xl border border-card-line bg-surface p-4 text-center"
       >
         <div>
           <dt className="text-xs font-semibold text-ink-3">Terverifikasi</dt>

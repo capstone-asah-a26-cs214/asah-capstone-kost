@@ -73,7 +73,7 @@ export function StatusGrid({ rooms, className = "" }: { rooms: readonly GridRoom
               px apart (public-figma-v4 Task 16, Figma 72:533, 72:929). */}
           <ul
             aria-label={`Kamar di ${HOUSE_GROUP_LABELS[group.house]}`}
-            className="grid grid-cols-5 gap-1.5 md:grid-cols-8 lg:grid-cols-[repeat(10,51px)] xl:grid-cols-[repeat(10,54px)] xl:gap-2"
+            className="motion-trail grid grid-cols-5 gap-1.5 md:grid-cols-8 lg:grid-cols-[repeat(10,51px)] xl:grid-cols-[repeat(10,54px)] xl:gap-2"
           >
             {group.rooms.map((room) => {
               const status = shownStatus(room.status);

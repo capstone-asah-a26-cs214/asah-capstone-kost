@@ -321,7 +321,7 @@ export function RoomCardList({ rooms, label }: { rooms: readonly PublicRoom[]; l
   return (
     <ul data-testid="room-list" aria-label={label} className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
       {rooms.map((room, at) => (
-        <li key={room.code} className="flex">
+        <li key={room.code} data-motion-section="" className="room-entry flex">
           <RoomCard room={room} eager={at < EAGER_CARD_COUNT} priority={at === 0} />
         </li>
       ))}

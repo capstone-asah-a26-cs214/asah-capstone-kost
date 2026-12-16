@@ -34,7 +34,7 @@ export function HomeFaq({ entries, className = "" }: { entries: readonly PublicF
           <ArrowRightIcon className="h-4 w-4 shrink-0" />
         </Link>
       </div>
-      <ul className="space-y-2.5">
+      <ul className="motion-trail space-y-2.5">
         {shown.map((entry, at) => (
           <li key={entry.id} data-testid="home-faq-entry" className={at >= HOME_FAQ_PHONE_COUNT ? "hidden lg:block" : undefined}>
             <details name="home-faq" className="group rounded-2xl border border-card-line bg-surface shadow-card">

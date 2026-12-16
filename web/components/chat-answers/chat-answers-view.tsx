@@ -92,7 +92,7 @@ export function ChatAnswersView({ answers, audit }: { answers: readonly ChatAnsw
           {CHAT_ANSWERS_EMPTY_MESSAGE}
         </p>
       ) : (
-        <ol className="space-y-3" data-testid="chat-answers-list">
+        <ol className="motion-trail space-y-3" data-testid="chat-answers-list">
           {answers.map((answer, index) => (
             <li
               key={answer.id}
