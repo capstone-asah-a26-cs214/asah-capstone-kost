@@ -337,3 +337,13 @@ pekerjaan lokal ini. Tidak ada izin push, deploy atau perubahan di produksi.
 - **M-E.** Pemilik memberi izin tertulis untuk rilis `kost-web` satu kali setelah semua gerbang uji, Lighthouse, ukuran JS, kebersihan Git dan pradeploy lulus. Ikuti urutan dan perintah bagian 5 brief saja, termasuk verifikasi tanpa POST, pengembalian trafik bila gagal dan pencatatan hasil. Tidak perlu menunggu “lanjut” tiap perintah. Izin ini tidak mencakup `kost-ml`, perubahan IAM, billing atau penulisan data produksi.
 - **M-F, 16 Desember 2026.** Setelah rilis pertama, pemilik meminta tiga titik bergerak selama menunggu jawaban, memilih gaya ceria dan gesit, serta menyetujui revisi batas M-B dan rilis web berikutnya. Gerak masuk hingga 24 px, jeda 55 ms untuk paling banyak enam elemen, serta pantulan dan pembesaran foto di dalam kartu saat interaksi. Hanya indikator proses aktif yang boleh berulang. Pertahankan gerak dikurangi, cetak, H1 dan gambar utama saat pemuatan. Ikuti gerbang M-D dan prosedur rilis M-E dengan branch `feat/motion-interactions-v2`. Rekam video dan tangkapan layar lokal pada 360 dan 1280 px. Bandingkan Lighthouse produksi HP dengan bagian 15.
 - **M-G, 16 Desember 2026.** Pemilik mencabut batas kenaikan LCP 100 ms. Gerbang produksi memakai median tiga putaran Lighthouse HP per rute dengan LCP ≤ 2,5 detik, Performance ≥ 95 dan CLS ≤ 0,1. Gunakan hasil yang sudah ada untuk `kost-web-00044-m4v`. Bila lulus, alihkan trafik dengan `update-traffic --to-latest` tanpa deploy ulang atau optimasi tambahan dan periksa `GET /health` 200.
+
+## Aturan pengujian dan uji asap rilis, 16 Desember 2026
+
+Keputusan pemilik repo pada 16 Desember 2026 memperbarui aturan pengujian di `CLAUDE.md` bagian 2 (menggantikan aturan run penuh dan simpan semua log per task sejak 25 November 2026, serta menggantikan aturan sementara K-E dan M-D untuk pekerjaan selanjutnya):
+
+- **Perubahan kecil tampilan atau teks:** cukup lint, pemeriksaan tipe, dan test yang terkait dengan berkas yang diubah. Tanpa run penuh (`npm run test:all` / `npm run test:e2e`), tanpa Lighthouse.
+- **Fitur baru atau perubahan logika:** jalankan test terkait per task; `npm run test:all` dan `npm run test:e2e` penuh hanya dijalankan sekali sebelum rilis.
+- **Lighthouse:** hanya dijalankan bila perubahan memengaruhi kinerja halaman publik.
+- **Penyimpanan log test:** log di scratchpad disimpan hanya bila ada test yang gagal; nama test yang gagal tetap dilaporkan dari log itu.
+- **Uji asap rilis:** cukup `/health`, `/pengelola` tanpa sesi, dan halaman yang diubah.

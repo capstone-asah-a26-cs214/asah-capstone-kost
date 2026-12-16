@@ -8,7 +8,7 @@ Katalog online kamar Kost Umik Susi, Surabaya. Repo pribadi sebagai pembanding v
 
 ## Stack
 
-- `web` (Node.js >= 24.12.0; image 24.16.0): Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3, Tailwind CSS 4.3.5, Zod 4.6.7, `firebase-admin` 14.5.1, `firebase` 13.4.0 (hanya halaman masuk), `sharp` 0.35.5, `qrcode-generator` 2.0.4; huruf lewat `next/font`. Uji: Vitest (`npm run test:all`) dan Playwright (`npm run test:e2e`), aturan khusus K-E berlaku untuk pekerjaan 14 Desember 2026.
+- `web` (Node.js >= 24.12.0; image 24.16.0): Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3, Tailwind CSS 4.3.5, Zod 4.6.7, `firebase-admin` 14.5.1, `firebase` 13.4.0 (hanya halaman masuk), `sharp` 0.35.5, `qrcode-generator` 2.0.4; huruf lewat `next/font`. Uji: Vitest (`npm run test:all`) dan Playwright (`npm run test:e2e`), mengikuti [aturan pengujian 16 Des 2026](keputusan.md#aturan-pengujian-dan-uji-asap-rilis-16-desember-2026) di `CLAUDE.md` bagian 2.
 - `ml`: Python 3.12.10 di venv `ml/.venv` (tidak dilacak); runtime `requirements.txt` (`fastapi 0.165.0`, `uvicorn 0.54.0`, `pydantic 2.14.4`, `scikit-learn 1.9.1`, `pandas 3.1.2`, `google-genai 3.6.1` Vertex AI ADC, `faiss-cpu 1.16.0`, `numpy 2.5.5` + transitif); dev/pipeline `requirements-dev.txt` (`pytest 9.2.0`, `httpx 0.28.1`, `matplotlib 3.11.2` + transitif); semua dipin `==`. Image `python:3.12.16-slim-trixie`. Perintah di `docs/menjalankan-lokal.md` dan `docs/model/`.
 - Google Cloud memakai Firestore dan bucket foto privat di `asia-southeast2`, Cloud Run dan Cloud Build.
 

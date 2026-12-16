@@ -62,10 +62,18 @@ Aturan tambahan:
 - Jika permintaan menyentuh keputusan yang masih terbuka (bagian 10) atau
   fitur yang butuh keputusan pemilik repo / batas tetap (bagian 6), berhenti
   dan tanyakan.
-- Jangan menandai task selesai jika test gagal atau belum dijalankan. Setiap
-  task yang menyentuh `web` baru boleh dicentang setelah `npm run test:all`
-  dan `npm run test:e2e` di `web` lulus, dengan log tersimpan di scratchpad.
-  (Atas izin pemilik repo, 25 November 2026.)
+- Jangan menandai task selesai jika test gagal atau belum dijalankan. Aturan
+  pengujian (keputusan pemilik repo, 16 Desember 2026; menggantikan aturan
+  25 November 2026):
+  - Perubahan kecil tampilan atau teks: cukup lint, pemeriksaan tipe, dan test
+    yang terkait dengan berkas yang diubah. Tanpa run penuh, tanpa Lighthouse.
+  - Fitur baru atau perubahan logika: jalankan test terkait per task;
+    `npm run test:all` dan `npm run test:e2e` penuh hanya sekali sebelum rilis.
+  - Lighthouse hanya dijalankan bila perubahan memengaruhi kinerja halaman
+    publik.
+  - Log disimpan di scratchpad hanya bila ada test yang gagal.
+  - Uji asap rilis cukup `/health`, `/pengelola` tanpa sesi, dan halaman yang
+    diubah.
 - Tandai setiap asumsi sebagai asumsi. Jangan menuliskannya sebagai fakta UMKM.
 - Jika requirement berubah, perbarui `requirements.md` dulu, lalu `design.md`
   dan `tasks.md`, baru kode.
@@ -87,8 +95,8 @@ Aturan tambahan:
   test, kembalikan dari salinan itu, lalu pastikan isinya sama persis dengan
   sebelum diubah. Jangan memakai `git checkout --` atau `git stash` untuk ini,
   karena keduanya bisa membuang perubahan yang belum di-commit.
-- Setiap run test disimpan lognya di scratchpad. Bila ada kegagalan, laporkan
-  nama test yang gagal dari log itu.
+- Log run test di scratchpad disimpan hanya bila ada test yang gagal; laporkan
+  nama test yang gagal dari log itu. (Keputusan pemilik repo, 16 Desember 2026.)
 - Setiap commit yang mengubah `web/package-lock.json` wajib lulus
   `npm ci --dry-run --ignore-scripts` di folder kosong yang hanya berisi
   salinan `package.json` dan `package-lock.json`, dengan log tersimpan.
