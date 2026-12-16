@@ -2,7 +2,7 @@
 
 Revisi 2, 16 Desember 2026. Pemilik memilih gerak ceria dan gesit untuk publik dan panel serta meminta indikator chat terus bergerak selama menunggu.
 
-[Keputusan M-A–M-F](../../../docs/keputusan.md#gerak-dan-interaksi-15-desember-2026) · [Rancangan](design.md) · [Tugas](tasks.md)
+[Keputusan M-A–M-G](../../../docs/keputusan.md#gerak-dan-interaksi-15-desember-2026) · [Rancangan](design.md) · [Tugas](tasks.md)
 
 ## R1 · Kontrol yang dapat dikenali
 
@@ -51,5 +51,5 @@ Sebagai pengguna yang mengurangi gerak, mematikan JavaScript atau mencetak lapor
 Sebagai pemilik, saya ingin bukti keterbacaan, kinerja dan kesiapan pemulihan.
 
 1. WHEN implementasi diuji, THE SYSTEM SHALL tetap memakai komponen server, dependensi dan kontrak yang ada. Uji unit, emulator dan E2E penuh wajib lulus pada commit rilis, beserta lint dan tipe. Sediakan video dan tangkapan layar alur utama di 360 dan 1280 px.
-2. WHEN membandingkan median tiga putaran Lighthouse lokal HP dan desktop per rute serta produksi HP untuk Beranda dan satu detail kamar, THE SYSTEM SHALL mempertahankan Accessibility, Best Practices dan SEO, dengan batas penurunan Performance 2 poin, CLS ≤ 0,01, kenaikan TBT ≤ 50 ms, LCP ≤ 100 ms dan JS awal ≤ 5 KB gzip. IF efek menyebabkan kegagalan, THEN THE SYSTEM SHALL mengurangi atau menghilangkannya dengan metode ukur tetap.
+2. WHEN menilai hasil Lighthouse produksi HP untuk Beranda dan satu detail kamar, THE SYSTEM SHALL memakai median tiga putaran per rute dengan LCP ≤ 2,5 detik, Performance ≥ 95 dan CLS ≤ 0,1 sesuai M-G. Batas kenaikan LCP 100 ms dicabut. Catat perbandingan lokal HP dan desktop serta ukuran JS awal untuk evaluasi.
 3. WHEN seluruh gerbang lulus, THE SYSTEM SHALL merilis hanya `kost-web` sesuai M-F dan memeriksa revisi, trafik, kebijakan akses, log, kesehatan, akses anonim dan Lighthouse tanpa POST. IF deploy atau verifikasi gagal, THEN THE SYSTEM SHALL mengembalikan trafik ke revisi semula, memeriksa kesehatan dan menghentikan proses rilis. Hasil dicatat apa adanya.

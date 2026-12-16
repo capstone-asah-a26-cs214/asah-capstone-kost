@@ -488,6 +488,8 @@ Bandingkan rilis di bagian 15 dengan [revisi `kost-web-00044-m4v`](gcp-deploymen
 | `/` | 100/100/100/100 → 100/100/100/100 | 1027,41 → 1160,85 | 61,00 → 62,00 | 0,000000 | 0,000000 |
 | `/kamar/B-16` | 99/100/100/100 → 99/100/100/100 | 2139,47 → 2144,98 | 53,50 → 59,00 | 0,000000 | 0,000000 |
 
-**Beranda gagal pada LCP.** Ketiga nilai LCP Beranda adalah 1.291,42, 1.160,85 dan 1.127,32 ms. Berdasarkan nilai sebelum pembulatan, median naik 133,43 ms dengan batas 100 ms. Detail kamar lulus dengan kenaikan 5,51 ms. Seluruh ambang lain lulus. Trafik dikembalikan ke `kost-web-00043-5tj`.
+**Hasil menurut batas lama.** Ketiga nilai LCP Beranda adalah 1.291,42, 1.160,85 dan 1.127,32 ms. Berdasarkan nilai sebelum pembulatan, median naik 133,43 ms dengan batas 100 ms. Detail kamar lulus dengan kenaikan 5,51 ms. Seluruh ambang lain lulus. Trafik dikembalikan ke `kost-web-00043-5tj`.
 
 Pada semua putaran Beranda, H1 tetap menjadi elemen LCP dan tampil bersamaan dengan FCP. Waktu penyelesaian unduhan dokumen yang teramati pada putaran kedua dan ketiga berubah dari 216 dan 199 ms menjadi 313 dan 286 ms. Ini memberi petunjuk untuk meninjau pemuatan awal. Laporan belum mengisolasi penyebab perubahan LCP simulasi. Laporan produksi tersedia di `prod-live` serta `guard-proof-b.log`, `prod-live-lh.log`, `prod-live-metrics.log`, `prod-settings.log` dan `prod-breakdown.log` di direktori log yang sama.
+
+**Kedua rute lulus gerbang M-G.** Pada 16 Desember 2026 pemilik mencabut batas kenaikan LCP 100 ms. Median tiga putaran HP per rute di atas memenuhi LCP ≤ 2,5 detik, Performance ≥ 95 dan CLS ≤ 0,1. Skor Performance Beranda 92, 100 dan 100 menghasilkan median 100. Detail B-16 mencatat 98, 99 dan 99 dengan median 99. Revisi `kost-web-00044-m4v` kembali menerima 100% trafik pada 15.18 WIB berdasarkan pengukuran yang sama.

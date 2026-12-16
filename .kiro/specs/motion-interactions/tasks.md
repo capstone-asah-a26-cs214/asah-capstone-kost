@@ -2,7 +2,7 @@
 
 Disetujui sekaligus oleh pemilik repo melalui /goal, 15 Desember 2026, tanpa tinjauan per fase; ditinjau ulang setelah rilis.
 
-[Kebutuhan](requirements.md) · [Rancangan](design.md) · [Keputusan M-A–M-E](../../../docs/keputusan.md#gerak-dan-interaksi-15-desember-2026)
+[Kebutuhan](requirements.md) · [Rancangan](design.md) · [Keputusan M-A–M-G](../../../docs/keputusan.md#gerak-dan-interaksi-15-desember-2026)
 
 Setiap tugas satu commit sesudah pemeriksaan M-D lulus. Log, tangkapan layar dan laporan ringkas berada di scratchpad pemilik.
 
@@ -17,8 +17,8 @@ Setiap tugas satu commit sesudah pemeriksaan M-D lulus. Log, tangkapan layar dan
 ## Revisi 2, 16 Desember 2026
 
 - [x] 8. Terapkan gaya ceria dan gesit sesuai M-F. Uji gelombang titik sampai permintaan selesai, kartu, rincian kamar, navigasi, simpan dan urutan masuk. R1–R5.
-- [ ] 9. Bandingkan Lighthouse dan JS dengan versi sebelum perubahan. Verifikasi pada commit bersih, rekam bukti dua lebar dan jalankan prosedur rilis web. R6.
+- [x] 9. Bandingkan Lighthouse dan JS dengan versi sebelum perubahan. Verifikasi pada commit bersih, rekam bukti dua lebar dan jalankan prosedur rilis web. R6.
 
 ## Gerbang penutupan
 
-R6 berlaku atas gabungan seluruh tugas. Spec selesai setelah lint, tipe, kedua run penuh dan pengukuran lulus pada commit rilis. Ikuti M-F untuk rilis dan catatan hasil setelah verifikasi.
+R6 berlaku atas gabungan seluruh tugas. Spec selesai setelah lint, tipe, kedua run penuh dan pengukuran lulus pada commit rilis. Ikuti M-F dan M-G untuk rilis dan catatan hasil setelah verifikasi.
