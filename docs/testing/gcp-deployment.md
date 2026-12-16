@@ -1284,6 +1284,16 @@ Pada 16.34 WIB, Cloud Run mengalihkan 100% trafik `kost-web` ke `kost-web-00045-
 
 [Lihat pengujian lokal dan cakupan layar](public-figma-v4.md#tombol-chatbot-publik-16-desember-2026).
 
+## Rilis perbaikan hover saran chatbot dan kartu spesifikasi kamar (16 Desember 2026)
+
+Atas persetujuan tertulis pemilik repo pada 16 Desember 2026, Cloud Run mengalihkan 100% trafik `kost-web` ke **`kost-web-00046-ddk`** (`latestRevision=true`) dari commit `42eefdc` di `main`. Target pemulihan adalah `kost-web-00045-lmk`. Akun layanan `kost-web`, memori 1 GiB, batas 2 instans, 13 variabel lingkungan (hash identik, 0 variabel emulator), dan kebijakan IAM tidak berubah. Layanan `kost-ml` tetap pada `kost-ml-00020-xmn`.
+
+- Pengujian lokal terarah (aturan 16 Desember 2026): `tsc --noEmit` 0 error, `npm run lint` 0 error, 3 berkas uji unit terkait (49 test) lulus, dan 5 berkas uji Playwright terkait (`chatbot-widget`, `motion-chat`, `room-detail`, `room-size`, `public-figma-v4`; 123 test) lulus. Pradeploy `predeploy-check.ps1 -Service web` lulus (`ALL_PASS=True`, 574 berkas unggahan, 0 berkas terlarang).
+- Uji asap produksi baca-saja (hanya GET, `navigator.sendBeacon` dinonaktifkan dan `POST /api/chat/warmup` dipenuhi tiruan lokal): `GET /health` `200` (`status=ok`, `service=kost-web`), `GET /pengelola` tanpa sesi `307` ke `/pengelola/masuk`.
+- Halaman `/` pada `1280×800`: saat tombol saran pertama chatbot disorot, tombol terangkat (`translateY(-2px)`) dengan sisa ruang atas `6 px` dan bawah `10 px` di dalam wadah gulir sehingga garis tepi atas tampil utuh (`scrollWidth=1280`).
+- Halaman `/kamar/B-16` pada `360×800`: kartu spesifikasi empat kolom (`Rumah depan`, `Tanpa AC`, `Belum dicatat`, `3 x 2 m / 6 m²`) memiliki selisih posisi atas `0 px` untuk keempat ikon, keempat nilai `<dd>`, dan keempat label `<dt>`, tanpa gulir mendatar (`scrollWidth=360`).
+- Log Cloud Run revisi `kost-web-00046-ddk`: 33 entri, `0 ERROR`, `0 HTTP 5xx`, `0 ConfigError`. Bukti lokal dan produksi tersimpan di `F:\kost-scratch\ui-fix-release\`.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
